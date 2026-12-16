@@ -41,14 +41,6 @@ const orgLd = {
   image: abs("/images/og.jpg"),
   telephone: "+66-76-248-900",
   email: site.email,
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "88/12 ถนนเจ้าฟ้าตะวันตก ต.วิชิต",
-    addressLocality: "เมืองภูเก็ต",
-    addressRegion: "ภูเก็ต",
-    postalCode: "83000",
-    addressCountry: "TH",
-  },
   areaServed: "Phuket, Thailand",
   openingHours: "Mo-Su 09:00-20:00",
 };
