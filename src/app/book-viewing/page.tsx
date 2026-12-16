@@ -3,7 +3,7 @@ import { MainTemplate } from "@/components/templates/main-template";
 import { PageBanner } from "@/components/molecules/page-banner";
 import { ViewingForm } from "@/components/molecules/viewing-form";
 
-const description = "นัดหมายเข้าชมบ้าน ทาวน์โฮม และคอนโดในภูเก็ต เลือกวันและเวลาที่ว่างได้ด้วยตัวเอง พร้อมอีเมลยืนยัน";
+const description = "นัดหมายเข้าชมพูลวิลล่า คอนโด และที่ดินในภูเก็ต เลือกวันและเวลาที่ว่างได้ด้วยตัวเอง พร้อมอีเมลยืนยัน";
 
 export const metadata: Metadata = {
   title: "นัดชมบ้านภูเก็ต",

@@ -4,8 +4,8 @@ import { site } from "@/lib/site";
 
 const links = [
   { href: "/home", label: "บ้าน" },
-  { href: "/townhome", label: "ทาวน์โฮม" },
   { href: "/condominium", label: "คอนโดมิเนียม" },
+  { href: "/land", label: "ที่ดิน" },
   { href: "/loan-calculator", label: "คำนวณสินเชื่อ" },
   { href: "/contact-us", label: "ติดต่อเรา" },
 ];
@@ -21,7 +21,7 @@ export function Footer({ variant = "simple" }: { variant?: "simple" | "rich" }) 
             <span className="font-title text-title-md text-light-on-surface">Andaman Living Phuket</span>
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant text-center md:text-right">
-            © 2026 Andaman Living Phuket · ค้นหา ซื้อขาย เช่า บ้าน ทาวน์โฮม คอนโดมิเนียม ภูเก็ต
+            © 2026 Andaman Living Phuket · ค้นหา ซื้อขาย บ้าน คอนโดมิเนียม ที่ดิน ภูเก็ต
           </p>
         </div>
       </footer>

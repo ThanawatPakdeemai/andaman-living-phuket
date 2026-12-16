@@ -5,7 +5,7 @@ import { PropertyModal } from "@/components/organisms/property-modal";
 import { HomeContactSection } from "@/components/organisms/home-contact-section";
 import { MainTemplate } from "@/components/templates/main-template";
 import { JsonLd } from "@/components/atoms/json-ld";
-import { properties } from "@/data/properties";
+import { properties, propertyHref } from "@/data/properties";
 import { abs, site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -19,10 +19,10 @@ const listLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "โครงการแนะนำในภูเก็ต",
-  itemListElement: properties.filter((p) => p.slug).map((p, i) => ({
+  itemListElement: properties.map((p, i) => ({
     "@type": "ListItem",
     position: i + 1,
-    url: abs(`/${p.slug}`),
+    url: abs(propertyHref(p)),
     name: p.title,
   })),
 };

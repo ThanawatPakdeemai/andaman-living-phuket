@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 const channels = [
-  { icon: "calendar_month", tone: "text-light-primary", title: "นัดชมโครงการในภูเก็ต", body: "นัดหมายเข้าชมบ้าน ทาวน์โฮม และคอนโดจริงได้ทุกวัน 09:00–18:00 น." },
+  { icon: "calendar_month", tone: "text-light-primary", title: "นัดชมโครงการในภูเก็ต", body: "นัดหมายเข้าชมพูลวิลล่า คอนโด และที่ดินจริงได้ทุกวัน 09:00–18:00 น." },
   { icon: "real_estate_agent", tone: "text-light-tertiary", title: "ฝากขายและปล่อยเช่า", body: "ให้ทีมงานช่วยประเมินราคา ถ่ายภาพ และทำการตลาดเจาะกลุ่มผู้ซื้อในภูเก็ต" },
   { icon: "account_balance", tone: "text-light-secondary", title: "ปรึกษาสินเชื่อบ้าน", body: "ตรวจสอบวงเงินกู้เบื้องต้นและเอกสารยื่นกู้ร่วมกับธนาคารพันธมิตร" },
 ];

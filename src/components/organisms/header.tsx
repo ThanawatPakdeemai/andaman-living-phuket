@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 type Cat = Exclude<CategoryFilter, "ทั้งหมด">;
 const cats: { label: Cat; href: string }[] = [
   { label: "บ้าน", href: "/home" },
-  { label: "ทาวน์โฮม", href: "/townhome" },
   { label: "คอนโดมิเนียม", href: "/condominium" },
+  { label: "ที่ดิน", href: "/land" },
 ];
 const base = "px-4 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change";
 const idle = "text-light-on-surface hover:bg-light-surface-container-low";
