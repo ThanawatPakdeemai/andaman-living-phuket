@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ContactForm } from "@/components/molecules/contact-form";
 import { LineQr } from "@/components/atoms/line-qr";
 import { Icon } from "@/components/atoms/icon";
@@ -7,14 +6,15 @@ import { JsonLd } from "@/components/atoms/json-ld";
 import { Gallery } from "@/components/molecules/gallery";
 import { LoanLink } from "@/components/molecules/loan-link";
 import { MainTemplate } from "@/components/templates/main-template";
-import type { Detail, Property } from "@/data/properties";
+import { propertyHref, type Detail, type Property } from "@/data/properties";
 import { baht, monthlyPayment } from "@/lib/loan";
 import { abs, site } from "@/lib/site";
 
-const residence = { คอนโดมิเนียม: "Apartment", ทาวน์โฮม: "House", บ้าน: "SingleFamilyResidence" } as const;
+const residence = { คอนโดมิเนียม: "Apartment", บ้าน: "SingleFamilyResidence", ที่ดิน: "Place" } as const;
 
 function listingLd(p: Property, d: Detail) {
-  const url = abs(`/${p.slug}`);
+  const url = abs(propertyHref(p));
+  const land = p.category === "ที่ดิน";
   return [
     {
       "@context": "https://schema.org",
@@ -22,7 +22,6 @@ function listingLd(p: Property, d: Detail) {
       name: p.title,
       url,
       description: d.description,
-      datePosted: p.postedISO,
       image: d.gallery.map((g) => abs(g.src)),
       offers: {
         "@type": "Offer",
@@ -34,9 +33,11 @@ function listingLd(p: Property, d: Detail) {
       about: {
         "@type": residence[p.category],
         name: p.name,
-        numberOfBedrooms: p.beds,
-        numberOfBathroomsTotal: p.baths,
-        floorSize: { "@type": "QuantitativeValue", value: parseFloat(p.area), unitCode: "MTK" },
+        ...(!land && {
+          numberOfBedrooms: p.beds,
+          numberOfBathroomsTotal: p.baths,
+          floorSize: { "@type": "QuantitativeValue", value: parseFloat(p.area), unitCode: "MTK" },
+        }),
         address: { "@type": "PostalAddress", streetAddress: p.address, addressRegion: "ภูเก็ต", addressCountry: "TH" },
       },
     },
@@ -57,15 +58,8 @@ const card = "bg-light-surface-container-lowest border border-light-outline-vari
 
 export function PropertyDetailTemplate({ property: p }: { property: Property }) {
   const d = p.detail;
-  if (!d) notFound(); // only listings with a detail page are routed here
-  const monthly = p.tx === "ซื้อ" ? monthlyPayment(p.price, 5.3, 30) : null;
-
-  const specs = [
-    { label: "ห้องนอน", value: `${p.beds} ห้องนอน` },
-    { label: "ห้องน้ำ", value: `${p.baths} ห้องน้ำ` },
-    { label: "พื้นที่ใช้สอย", value: p.area },
-    d.extraSpec,
-  ];
+  // Land has no sensible home-loan estimate, so only buildings get the monthly figure.
+  const monthly = p.tx === "ซื้อ" && p.category !== "ที่ดิน" ? monthlyPayment(p.price, 5.3, 30) : null;
 
   return (
     <MainTemplate>
@@ -105,7 +99,7 @@ export function PropertyDetailTemplate({ property: p }: { property: Property }) 
               </div>
 
               <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-light-outline-variant">
-                {specs.map((s) => (
+                {d.specs.map((s) => (
                   <div key={s.label} className={tile}>
                     <dt className="font-label text-label-sm text-light-on-surface-variant">{s.label}</dt>
                     <dd className="font-title text-title-md text-light-on-surface tabular-nums">{s.value}</dd>
@@ -139,8 +133,9 @@ export function PropertyDetailTemplate({ property: p }: { property: Property }) 
                   ))}
                 </ul>
               </div>
+              {d.nearby && (
               <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-3">
-                <h2 className="font-title text-title-lg text-light-on-surface">{d.nearbyTitle}</h2>
+                <h2 className="font-title text-title-lg text-light-on-surface">สถานที่ใกล้เคียง</h2>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {d.nearby.map((n) => (
                     <li key={n.name} className="flex items-center justify-between bg-light-surface-container-low rounded-md px-4 py-2.5">
@@ -150,6 +145,7 @@ export function PropertyDetailTemplate({ property: p }: { property: Property }) 
                   ))}
                 </ul>
               </div>
+              )}
             </section>
 
             {monthly !== null && (
@@ -197,7 +193,7 @@ export function PropertyDetailTemplate({ property: p }: { property: Property }) 
                 variant="compact"
                 defaultTitle={d.contactTitle}
                 titlePlaceholder="หัวข้อที่ต้องการติดต่อ"
-                descPlaceholder={p.tx === "เช่า" ? "ระบุวันที่สะดวกเข้าชม และระยะเวลาเช่า..." : "ระบุวันที่สะดวกเข้าชมโครงการ..."}
+                descPlaceholder={"ระบุวันที่สะดวกเข้าชม..."}
                 success="ส่งข้อมูลเรียบร้อยแล้ว เอเจนต์จะติดต่อกลับโดยเร็ว"
               />
             </div>

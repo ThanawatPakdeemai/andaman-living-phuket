@@ -1,4 +1,4 @@
-export type Category = "บ้าน" | "ทาวน์โฮม" | "คอนโดมิเนียม";
+export type Category = "บ้าน" | "คอนโดมิเนียม" | "ที่ดิน";
 export type Tx = "ซื้อ" | "เช่า";
 
 export interface Photo {
@@ -11,15 +11,15 @@ export interface Photo {
 
 export interface Detail {
   badge: string; // pill on detail page
-  /** key spec tiles (4th is land size or year) */
-  extraSpec: { label: string; value: string };
+  /** key spec tiles shown under the price (4 fit the layout) */
+  specs: { label: string; value: string }[];
   descriptionTitle: string;
   description: string;
   rows: { label: string; value: string; tone?: "tertiary" }[];
   featuresTitle: string;
   features: { icon: string; label: string }[];
-  nearbyTitle: string;
-  nearby: { name: string; time: string }[];
+  /** only listings with known nearby places (the source data has them for the land plot only) */
+  nearby?: { name: string; time: string }[];
   mortgageLabel: string;
   agentNote: string;
   contactTitle: string;
@@ -27,9 +27,8 @@ export interface Detail {
 }
 
 export interface Property {
-  id: string;
-  /** route of the detail page (/home, /condominium, /townhome); absent = no detail page */
-  slug?: "home" | "condominium" | "townhome";
+  id: string; // same as slug; also the property_id stored with a booking
+  slug: string; // detail page: /property/[slug]
   title: string;
   name: string; // short name for titles / SEO
   address: string;
@@ -37,228 +36,465 @@ export interface Property {
   price: number;
   priceText: string;
   psmText: string;
-  beds: number;
+  beds: number; // 0 for land
   baths: number;
   area: string;
   category: Category;
   typeShort: string;
   tx: Tx;
-  tenure: string;
-  year: string;
-  posted: string;
-  postedISO: string;
   summary: string;
-  detail?: Detail;
+  detail: Detail;
 }
 
-const P = {
-  similan: { src: "/images/similan.png", width: 800, height: 533 },
-  phiphi: { src: "/images/phi-phi.png", width: 678, height: 452 },
-  promthep: { src: "/images/promthep.png", width: 500, height: 500 },
-};
-const photo = (k: keyof typeof P, alt: string, thumbAlt: string): Photo => ({ ...P[k], alt, thumbAlt });
+export const propertyHref = (p: Property) => `/property/${p.slug}`;
+
+const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
+const photo = (slug: string, file: string, alt: string, thumbAlt: string, width = 1344, height = 756): Photo => ({
+  src: `/images/properties/${slug}/${file}.avif`,
+  alt,
+  thumbAlt,
+  width,
+  height,
+});
+
+type Kind = "villa" | "condo" | "land";
+
+function gallery(kind: Kind, slug: string, name: string): Photo[] {
+  const g = (file: string, thumb: string, alt = thumb) => photo(slug, file, `${alt} ${name}`, thumb);
+  if (kind === "land")
+    return [
+      g("front", "ด้านหน้าที่ดิน"),
+      g("left", "ด้านซ้ายมุมที่ดิน"),
+      g("right", "ด้านขวาที่ดิน"),
+      g("back", "ด้านหลังที่ดิน"),
+      photo(slug, "aerial", `แปลนที่ดินมุมสูง (Bird's-Eye View) ${name}`, "แปลนมุมสูง", 1152, 864),
+    ];
+  const [first, second] = kind === "villa" ? [g("front", "หน้าบ้าน", "ภาพภายนอกและสระว่ายน้ำ"), g("living", "ห้องโถงกลางบ้าน")] : [g("interior", "ในห้องคอนโด"), g("lobby", "ห้องโถงกลางคอนโด")];
+  return [first, second, g("bedroom", "ห้องนอน"), g("bathroom", "ห้องน้ำ"), g("plan", "ผังโครงสร้างตัวอย่าง", "ผังโครงสร้างตัวอย่าง")];
+}
+
+interface Input {
+  slug: string;
+  kind: Kind;
+  title: string;
+  name: string;
+  location: string;
+  address: string;
+  price: number;
+  beds?: number;
+  baths?: number;
+  /** usable area in sq.m., or land size in sq.wah for land */
+  size: number;
+  tx?: Tx; // default "ซื้อ"
+  psmText?: string; // when the source data states its own per-unit price
+  badge: string;
+  typeShort: string;
+  summary: string;
+  description: string;
+  specs: Detail["specs"];
+  rows: Detail["rows"];
+  features: Detail["features"];
+  nearby?: Detail["nearby"];
+}
+
+function listing(i: Input): Property {
+  const land = i.kind === "land";
+  return {
+    id: i.slug,
+    slug: i.slug,
+    title: i.title,
+    name: i.name,
+    address: i.address,
+    location: i.location,
+    price: i.price,
+    priceText: i.tx === "เช่า" ? `${baht(i.price)} / เดือน` : baht(i.price),
+    psmText: i.psmText ?? `${baht(i.price / i.size)} / ตารางเมตร`,
+    beds: i.beds ?? 0,
+    baths: i.baths ?? 0,
+    area: land ? `${i.size} ตร.ว.` : `${i.size} ตร.ม.`,
+    category: land ? "ที่ดิน" : i.kind === "condo" ? "คอนโดมิเนียม" : "บ้าน",
+    typeShort: i.typeShort,
+    tx: i.tx ?? "ซื้อ",
+    summary: i.summary,
+    detail: {
+      badge: i.badge,
+      specs: i.specs,
+      descriptionTitle: land ? "รายละเอียดที่ดิน" : "รายละเอียดโครงการ",
+      description: i.description,
+      rows: i.rows,
+      featuresTitle: land ? "จุดเด่นและศักยภาพ" : "จุดเด่นและสิ่งอำนวยความสะดวก",
+      features: i.features,
+      nearby: i.nearby,
+      mortgageLabel: "ประมาณการผ่อนชำระ",
+      agentNote: land ? "สอบถามรายละเอียดที่ดินหรือนัดชมพื้นที่จริง" : "นัดชมทรัพย์จริงหรือสอบถามรายละเอียดเพิ่มเติม",
+      contactTitle: `สนใจสอบถามทรัพย์ ${i.name}`,
+      gallery: gallery(i.kind, i.slug, i.name),
+    },
+  };
+}
+
+const condoSpecs = (beds: string, baths: string, area: string, floor: string) => [
+  { label: "ห้องนอน", value: beds },
+  { label: "ห้องน้ำ", value: baths },
+  { label: "พื้นที่ใช้สอย", value: area },
+  { label: "ชั้น", value: floor },
+];
+const villaSpecs = (beds: number, baths: number, usable: number, land: number) => [
+  { label: "ห้องนอน", value: `${beds} ห้องนอน` },
+  { label: "ห้องน้ำ", value: `${baths} ห้องน้ำ` },
+  { label: "พื้นที่ใช้สอย", value: `${usable} ตร.ม.` },
+  { label: "ขนาดที่ดิน", value: `${land} ตร.ว.` },
+];
+const villaRows = (land: number, parking: string, pool: string): Detail["rows"] => [
+  { label: "ประเภทอสังหาฯ", value: "พูลวิลล่า" },
+  { label: "ขนาดที่ดิน", value: `${land} ตร.ว. (${land * 4} ตร.ม.)`, tone: "tertiary" },
+  { label: "ที่จอดรถ", value: parking },
+  { label: "สระว่ายน้ำ", value: pool },
+];
 
 export const properties: Property[] = [
-  {
-    id: "p1",
-    slug: "condominium",
-    title: "The Base Central : เดอะ เบส เซ็นทรัล ภูเก็ต, ภูเก็ต",
-    name: "The Base Central Phuket",
-    address: "ถนน เจ้าฟ้าตะวันตก, วิชิต, เมืองภูเก็ต, ภูเก็ต",
-    location: "เมืองภูเก็ต",
-    price: 2700000,
-    priceText: "฿2,700,000",
-    psmText: "฿98,182 / ตารางเมตร",
+  listing({
+    slug: "patong-azure-a",
+    kind: "condo",
+    title: "คอนโดป่าตอง A (Patong Azure Residences A)",
+    name: "Patong Azure Residences A",
+    location: "ป่าตอง, กะทู้",
+    address: "ป่าตอง, กะทู้, ภูเก็ต",
+    price: 7490000,
+    beds: 2,
+    baths: 2,
+    size: 78.5,
+    badge: "คอนโดมิเนียม · ชั้น 5",
+    typeShort: "คอนโด",
+    summary: "คอนโด 2 ห้องนอน 2 ห้องน้ำ ชั้น 5 วิวทะเลและวิวเมือง พร้อมห้องนั่งเล่น ครัว และระเบียงชมวิว",
+    description: "ห้อง 2 ห้องนอน 2 ห้องน้ำ พร้อมห้องนั่งเล่น ห้องครัว และระเบียงชมวิว ตั้งอยู่ชั้น 5 วิวทะเลและวิวเมือง พื้นที่ใช้สอย 78.5 ตารางเมตร",
+    specs: condoSpecs("2 ห้องนอน", "2 ห้องน้ำ", "78.5 ตร.ม.", "ชั้น 5"),
+    rows: [
+      { label: "ประเภทอสังหาฯ", value: "คอนโดมิเนียม" },
+      { label: "วิว", value: "ทะเลและเมือง", tone: "tertiary" },
+      { label: "ที่จอดรถ", value: "ใต้ดิน + อาคารจอดรถ 140 คัน" },
+      { label: "สัดส่วนที่จอดรถ", value: "65% ของจำนวนยูนิต" },
+    ],
+    features: [
+      { icon: "bed", label: "2 ห้องนอน" },
+      { icon: "bathtub", label: "2 ห้องน้ำ" },
+      { icon: "kitchen", label: "ห้องครัว" },
+      { icon: "explore", label: "ระเบียงชมวิวทะเลและเมือง" },
+      { icon: "local_parking", label: "ที่จอดรถใต้ดินและอาคารจอดรถ" },
+    ],
+  }),
+  listing({
+    slug: "patong-beachfront-b",
+    kind: "condo",
+    title: "คอนโดป่าตอง B (Patong Beachfront Oasis B)",
+    name: "Patong Beachfront Oasis B",
+    location: "ป่าตอง, กะทู้",
+    address: "ป่าตอง, กะทู้, ภูเก็ต",
+    price: 4950000,
     beds: 1,
     baths: 1,
-    area: "28 ตร.ม.",
-    category: "คอนโดมิเนียม",
+    size: 45,
+    badge: "คอนโดมิเนียม · ชั้น 8",
     typeShort: "คอนโด",
-    tx: "ซื้อ",
-    tenure: "ขายขาด",
-    year: "2020",
-    posted: "ลงประกาศไว้เมื่อ Dec 16, 2026 (3h ago)",
-    postedISO: "2026-12-16",
-    summary: "คอนโดทำเลใจกลางเมืองภูเก็ต ใกล้เซ็นทรัล ภูเก็ต พร้อมสิ่งอำนวยความสะดวกครบครัน สระว่ายน้ำและฟิตเนส",
-    detail: {
-      badge: "ขายขาด · พร้อมเข้าอยู่",
-      extraSpec: { label: "ปีที่สร้างเสร็จ", value: "2020" },
-      descriptionTitle: "รายละเอียดโครงการ",
-      description:
-        "คอนโดมิเนียมสไตล์รีสอร์ตใจกลางเมืองภูเก็ต ติดถนนเจ้าฟ้าตะวันตก ตรงข้ามเซ็นทรัล ภูเก็ต เดินทางสะดวกสู่ย่านเมืองเก่า หาดป่าตอง และโซนราไวย์ ห้องตกแต่งครบพร้อมเข้าอยู่ ชั้น 8 วิวสระว่ายน้ำและทิวเขาเขียวขจีของเกาะภูเก็ต",
-      rows: [
-        { label: "ประเภทอสังหาฯ", value: "คอนโดมิเนียม" },
-        { label: "กรรมสิทธิ์", value: "ขายขาด (Freehold)", tone: "tertiary" },
-        { label: "ชั้น / อาคาร", value: "ชั้น 8 · อาคาร A" },
-        { label: "ค่าส่วนกลาง", value: "฿55 / ตร.ม. / เดือน" },
-      ],
-      featuresTitle: "สิ่งอำนวยความสะดวก",
-      features: [
-        { icon: "pool", label: "สระว่ายน้ำระบบเกลือ" },
-        { icon: "fitness_center", label: "ฟิตเนสวิวสวน" },
-        { icon: "laptop_mac", label: "Co-Working Space" },
-        { icon: "park", label: "สวนพักผ่อนสีเขียว" },
-        { icon: "local_parking", label: "ที่จอดรถ" },
-        { icon: "verified_user", label: "รปภ. 24 ชม. & CCTV" },
-      ],
-      nearbyTitle: "สถานที่ใกล้เคียงในภูเก็ต",
-      nearby: [
-        { name: "เซ็นทรัล ภูเก็ต (ฟลอเรสต้า)", time: "2 นาที" },
-        { name: "โรงพยาบาลกรุงเทพภูเก็ต", time: "8 นาที" },
-        { name: "ย่านเมืองเก่าภูเก็ต", time: "10 นาที" },
-        { name: "หาดป่าตอง", time: "20 นาที" },
-      ],
-      mortgageLabel: "ประมาณการผ่อนชำระ",
-      agentNote: "นัดชมห้องจริงหรือสอบถามโปรโมชันพิเศษ",
-      contactTitle: "สนใจสอบถามโครงการ The Base Central Phuket",
-      gallery: [
-        photo("similan", "ภาพภายนอกโครงการ เดอะ เบส เซ็นทรัล ภูเก็ต", "ภายนอกอาคาร"),
-        photo("phiphi", "ห้องนั่งเล่นตกแต่งครบสไตล์โมเดิร์นทรอปิคอล", "ห้องนั่งเล่น"),
-        photo("promthep", "สระว่ายน้ำระบบเกลือบรรยากาศรีสอร์ต", "สระว่ายน้ำ"),
-      ],
-    },
-  },
-  {
-    id: "p2",
-    slug: "home",
-    title: "Andaman Cove Villa : อันดามัน โคฟ วิลล่า ราไวย์, ภูเก็ต",
-    name: "Andaman Cove Villa Rawai",
-    address: "ถนน วิเศษ, ราไวย์, เมืองภูเก็ต, ภูเก็ต",
-    location: "ราไวย์, เมืองภูเก็ต",
-    price: 8900000,
-    priceText: "฿8,900,000",
-    psmText: "฿49,444 / ตารางเมตร",
+    summary: "คอนโด 1 ห้องนอน ชั้น 8 วิวทะเลเต็มตาแบบ Panoramic Sea View พร้อมระเบียงชมวิวทะเล",
+    description: "ห้อง 1 ห้องนอน 1 ห้องน้ำ พร้อมห้องนั่งเล่น พื้นที่ครัวและรับประทานอาหาร และระเบียงชมวิวทะเล ตั้งอยู่ชั้น 8 วิวทะเลเต็มตาแบบ Panoramic Sea View พื้นที่ใช้สอย 45 ตารางเมตร",
+    specs: condoSpecs("1 ห้องนอน", "1 ห้องน้ำ", "45 ตร.ม.", "ชั้น 8"),
+    rows: [
+      { label: "ประเภทอสังหาฯ", value: "คอนโดมิเนียม" },
+      { label: "วิว", value: "Panoramic Sea View", tone: "tertiary" },
+      { label: "ที่จอดรถ", value: "ในร่ม 120 คัน" },
+      { label: "สัดส่วนที่จอดรถ", value: "55% ของจำนวนยูนิต" },
+    ],
+    features: [
+      { icon: "bed", label: "1 ห้องนอน" },
+      { icon: "bathtub", label: "1 ห้องน้ำ" },
+      { icon: "kitchen", label: "ครัวและโซนรับประทานอาหาร" },
+      { icon: "waves", label: "ระเบียงชมวิวทะเล" },
+      { icon: "local_parking", label: "ที่จอดรถในร่ม" },
+    ],
+  }),
+  listing({
+    slug: "patong-crest-c",
+    kind: "condo",
+    title: "คอนโดป่าตอง C (Patong Crest Luxury Condominium C)",
+    name: "Patong Crest Luxury Condominium C",
+    location: "ป่าตอง, กะทู้",
+    address: "ป่าตอง, กะทู้, ภูเก็ต",
+    price: 16800000,
     beds: 3,
-    baths: 3,
-    area: "180 ตร.ม.",
-    category: "บ้าน",
-    typeShort: "บ้านเดี่ยว",
-    tx: "ซื้อ",
-    tenure: "ขายขาด",
-    year: "2023",
-    posted: "ลงประกาศไว้เมื่อ Dec 15, 2026 (1d ago)",
-    postedISO: "2026-12-15",
-    summary: "บ้านเดี่ยวสไตล์ทรอปิคอล ใกล้หาดราไวย์และแหลมพรหมเทพ บรรยากาศเงียบสงบ ล้อมรอบด้วยพื้นที่สีเขียว",
-    detail: {
-      badge: "บ้านเดี่ยว · ขายขาด",
-      extraSpec: { label: "ขนาดที่ดิน", value: "68 ตร.ว." },
-      descriptionTitle: "รายละเอียดบ้านและโครงการ",
-      description:
-        "บ้านเดี่ยว 2 ชั้นสไตล์โมเดิร์นทรอปิคอล โซนราไวย์ ภูเก็ต ออกแบบให้โปร่งโล่งรับลมทะเลและแสงธรรมชาติ พร้อมสระว่ายน้ำส่วนตัวและสวนสีเขียวรอบบ้าน เหมาะทั้งอยู่อาศัยเป็นครอบครัวและลงทุนปล่อยเช่าระยะยาว",
-      rows: [
-        { label: "ประเภทอสังหาฯ", value: "บ้านเดี่ยว 2 ชั้น" },
-        { label: "กรรมสิทธิ์", value: "ขายขาด (Freehold)", tone: "tertiary" },
-        { label: "ที่จอดรถ", value: "2 คัน (ในร่ม)" },
-        { label: "ปีที่สร้างเสร็จ", value: "2023" },
-      ],
-      featuresTitle: "จุดเด่นและสิ่งอำนวยความสะดวกภายในบ้าน",
-      features: [
-        { icon: "pool", label: "สระว่ายน้ำส่วนตัว" },
-        { icon: "yard", label: "สวนสีเขียวรอบบ้าน" },
-        { icon: "kitchen", label: "ครัวฝรั่งบิลท์อิน" },
-        { icon: "garage_home", label: "ประตูรั้วอัตโนมัติ" },
-        { icon: "solar_power", label: "รองรับโซลาร์รูฟ" },
-        { icon: "verified_user", label: "รปภ. โครงการ 24 ชม." },
-      ],
-      nearbyTitle: "สถานที่ใกล้เคียงโซนราไวย์",
-      nearby: [
-        { name: "หาดราไวย์", time: "4 นาที" },
-        { name: "แหลมพรหมเทพ", time: "7 นาที" },
-        { name: "หาดในหาน", time: "8 นาที" },
-        { name: "เซ็นทรัล ภูเก็ต", time: "22 นาที" },
-      ],
-      mortgageLabel: "ประมาณการผ่อนชำระบ้านเดี่ยว",
-      agentNote: "นัดชมบ้านตัวอย่างหรือขอแผนผังโฉนด",
-      contactTitle: "สนใจสอบถามบ้าน Andaman Cove Villa Rawai",
-      gallery: [
-        photo("promthep", "ภาพภายนอกบ้านเดี่ยว อันดามัน โคฟ วิลล่า ราไวย์ ภูเก็ต", "ภายนอกตัวบ้านและสวน"),
-        photo("phiphi", "ห้องรับแขกวิวสวน", "ห้องรับแขกวิวสวน"),
-        photo("similan", "สระว่ายน้ำส่วนตัว", "สระว่ายน้ำส่วนตัว"),
-      ],
-    },
-  },
-  {
-    id: "p3",
-    slug: "townhome",
-    title: "Kathu Emerald Townhome : กะทู้ เอเมอรัลด์ ทาวน์โฮม, ภูเก็ต",
-    name: "Kathu Emerald Townhome",
-    address: "ถนน พระภูเก็ตแก้ว, กะทู้, กะทู้, ภูเก็ต",
-    location: "กะทู้, ภูเก็ต",
-    price: 3450000,
-    priceText: "฿3,450,000",
-    psmText: "฿28,750 / ตารางเมตร",
-    beds: 3,
-    baths: 2,
-    area: "120 ตร.ม.",
-    category: "ทาวน์โฮม",
-    typeShort: "ทาวน์โฮม",
-    tx: "ซื้อ",
-    tenure: "ขายขาด",
-    year: "2022",
-    posted: "ลงประกาศไว้เมื่อ Dec 14, 2026 (2d ago)",
-    postedISO: "2026-12-14",
-    summary: "ทาวน์โฮม 2 ชั้น หน้ากว้าง 5.5 เมตร เดินทางสะดวกเชื่อมต่อตัวเมืองภูเก็ตและหาดป่าตองได้ภายใน 15 นาที",
-    detail: {
-      badge: "ทาวน์โฮม 2 ชั้น · ขายขาด",
-      extraSpec: { label: "ขนาดที่ดิน", value: "21.5 ตร.ว." },
-      descriptionTitle: "รายละเอียดโครงการทาวน์โฮม",
-      description:
-        "ทาวน์โฮม 2 ชั้น หน้ากว้าง 5.5 เมตร ทำเลศักยภาพใจกลางอำเภอกะทู้ เชื่อมต่อตัวเมืองภูเก็ต เซ็นทรัล และหาดป่าตองได้สะดวก ฟังก์ชันครบ 3 ห้องนอน 2 ห้องน้ำ พร้อมลานซักล้างหลังบ้านและคลับเฮาส์ท่ามกลางสวนสีเขียว",
-      rows: [
-        { label: "ประเภทอสังหาฯ", value: "ทาวน์โฮม 2 ชั้น" },
-        { label: "กรรมสิทธิ์", value: "ขายขาด (Freehold)", tone: "tertiary" },
-        { label: "หน้ากว้าง / ที่จอดรถ", value: "5.5 ม. · จอดรถ 2 คัน" },
-        { label: "ปีที่สร้างเสร็จ", value: "2022" },
-      ],
-      featuresTitle: "สิ่งอำนวยความสะดวกส่วนกลาง",
-      features: [
-        { icon: "pool", label: "คลับเฮาส์ & สระว่ายน้ำ" },
-        { icon: "park", label: "สวนสาธารณะสีเขียว" },
-        { icon: "fitness_center", label: "ฟิตเนส" },
-        { icon: "badge", label: "เข้า-ออก Keycard" },
-        { icon: "directions_car", label: "ถนนหลักกว้าง 12 ม." },
-        { icon: "verified_user", label: "รปภ. 24 ชม. & CCTV" },
-      ],
-      nearbyTitle: "สถานที่ใกล้เคียงโซนกะทู้",
-      nearby: [
-        { name: "ม.สงขลานครินทร์ วิทยาเขตภูเก็ต", time: "5 นาที" },
-        { name: "เซ็นทรัล ภูเก็ต", time: "8 นาที" },
-        { name: "โลตัส เอ็กซ์ตร้า สามกอง", time: "10 นาที" },
-        { name: "หาดป่าตอง", time: "15 นาที" },
-      ],
-      mortgageLabel: "ประมาณการผ่อนชำระทาวน์โฮม",
-      agentNote: "นัดชมบ้านตัวอย่างหรือสอบถามโปรโมชัน",
-      contactTitle: "สนใจสอบถามทาวน์โฮม Kathu Emerald Townhome",
-      gallery: [
-        photo("phiphi", "ภาพภายนอกโครงการ กะทู้ เอเมอรัลด์ ทาวน์โฮม ภูเก็ต", "ภายนอกทาวน์โฮม"),
-        photo("similan", "ห้องรับแขกและโซนทานอาหาร", "ห้องรับแขกและโซนทานอาหาร"),
-        photo("promthep", "คลับเฮาส์และสวนส่วนกลาง", "คลับเฮาส์และสวนส่วนกลาง"),
-      ],
-    },
-  },
-  {
-    // No detail page in the design set: listing card + modal only.
-    id: "p4",
-    title: "Laguna Breeze House : ลากูน่า บรีซ เชิงทะเล, ภูเก็ต",
-    name: "Laguna Breeze House Cherngtalay",
-    address: "ถนน บ้านดอน-เชิงทะเล, เชิงทะเล, ถลาง, ภูเก็ต",
-    location: "เชิงทะเล, ถลาง",
-    price: 45000,
-    priceText: "฿45,000 / เดือน",
-    psmText: "สัญญาเช่าขั้นต่ำ 1 ปี",
-    beds: 3,
-    baths: 2,
-    area: "165 ตร.ม.",
-    category: "บ้าน",
-    typeShort: "บ้านเดี่ยว",
+    baths: 3.5,
+    size: 142,
+    badge: "Penthouse · ชั้น 12",
+    typeShort: "เพนต์เฮาส์",
+    summary: "เพนต์เฮาส์ 3 ห้องนอน ชั้น 12 บนสุด วิวอ่าวป่าตอง 180 องศา พร้อมจากุซซี่ส่วนตัวบนระเบียง",
+    description: "เพนต์เฮาส์ 3 ห้องนอน 3.5 ห้องน้ำ โถงนั่งเล่นขนาดใหญ่ ครัวยุโรปพร้อมเกาะกลาง และระเบียงกว้างขวางพร้อมจากุซซี่ส่วนตัว ชั้น 12 บนสุด วิวอ่าวป่าตองแบบ 180 องศา พื้นที่ใช้สอย 142 ตารางเมตร",
+    specs: condoSpecs("3 ห้องนอน", "3.5 ห้องน้ำ", "142 ตร.ม.", "ชั้น 12 (บนสุด)"),
+    rows: [
+      { label: "ประเภทอสังหาฯ", value: "เพนต์เฮาส์" },
+      { label: "วิว", value: "อ่าวป่าตอง 180°", tone: "tertiary" },
+      { label: "ที่จอดรถ", value: "ระบุตำแหน่งประจำ 2 คัน" },
+      { label: "สัดส่วนที่จอดรถรวม", value: "75% ของจำนวนยูนิต" },
+    ],
+    features: [
+      { icon: "pool", label: "จากุซซี่ส่วนตัวบนระเบียง" },
+      { icon: "kitchen", label: "ครัวยุโรปพร้อมเกาะกลาง" },
+      { icon: "waves", label: "วิวอ่าวป่าตอง 180 องศา" },
+      { icon: "bed", label: "3 ห้องนอน" },
+      { icon: "local_parking", label: "ที่จอดรถประจำ 2 คัน" },
+    ],
+  }),
+  listing({
+    slug: "chalong-land",
+    kind: "land",
+    title: "ที่ดินเปล่าทำเลทอง ฉลอง (Chalong Prime Land Plot)",
+    name: "Chalong Prime Land Plot",
+    location: "ฉลอง, เมืองภูเก็ต",
+    address: "ต.ฉลอง อ.เมืองภูเก็ต จ.ภูเก็ต",
+    price: 80000,
     tx: "เช่า",
-    tenure: "เช่า",
-    year: "2021",
-    posted: "ลงประกาศไว้เมื่อ Dec 14, 2026 (2d ago)",
-    postedISO: "2026-12-14",
-    summary: "บ้านเดี่ยวพร้อมเข้าอยู่ โซนเชิงทะเล-ลากูน่า ใกล้ชายหาดบางเทาและร้านอาหารนานาชาติ",
-  },
+    size: 645,
+    psmText: "สัญญาเช่าขั้นต่ำ 1 ปี",
+    badge: "ที่ดินเปล่าให้เช่า · แปลงมุม",
+    typeShort: "ที่ดินเปล่า",
+    summary: "ที่ดินให้เช่า 1 ไร่ 2 งาน 45 ตร.ว. แปลงมุม 2 ทางเข้า-ออก ปรับถมแล้ว ด้านหลังเห็นวิวทิวเขา เหมาะสร้างพูลวิลล่าหรือบ้านพักตากอากาศ",
+    description:
+      "ที่ดินเปล่าแปลงมุมรูปสี่เหลี่ยม ติดถนนสาธารณประโยชน์ลาดยาง 2 เลน กว้าง 8 เมตร และติดถนนซอยด้านข้าง เข้า-ออกได้ 2 ทาง ไฟฟ้าและน้ำประปาเข้าถึงหน้าแปลง ปรับถมเรียบร้อย ระดับสูงเสมอถนน น้ำไม่ท่วมขัง ด้านหลังเห็นวิวทิวเขาเขียวขจี บรรยากาศเงียบสงบเป็นส่วนตัว เหมาะสำหรับสร้างโครงการพูลวิลล่าหรือบ้านพักตากอากาศ ให้เช่า 80,000 บาทต่อเดือน สัญญาขั้นต่ำ 1 ปี",
+    specs: [
+      { label: "ขนาดที่ดิน", value: "645 ตร.ว." },
+      { label: "เนื้อที่", value: "1 ไร่ 2 งาน 45 ตร.ว." },
+      { label: "หน้ากว้างติดถนน", value: "ประมาณ 47.5 ม." },
+      { label: "ความลึก", value: "ประมาณ 48 ม." },
+    ],
+    rows: [
+      { label: "เอกสารสิทธิ์", value: "โฉนด (น.ส. 4 จ.)", tone: "tertiary" },
+      { label: "ภาระผูกพัน", value: "ไม่ติดภาระผูกพัน" },
+      { label: "ถนน", value: "ลาดยาง 2 เลน กว้าง 8 ม." },
+      { label: "สัญญาเช่า", value: "ขั้นต่ำ 1 ปี" },
+    ],
+    features: [
+      { icon: "directions_car", label: "แปลงมุม เข้า-ออกได้ 2 ทาง" },
+      { icon: "yard", label: "ปรับถมแล้ว ระดับเสมอถนน น้ำไม่ท่วม" },
+      { icon: "solar_power", label: "ไฟฟ้าและน้ำประปาถึงหน้าแปลง" },
+      { icon: "park", label: "วิวทิวเขาเขียวขจีด้านหลัง" },
+      { icon: "pool", label: "เหมาะสร้างพูลวิลล่า / บ้านพักตากอากาศ" },
+    ],
+    nearby: [
+      { name: "วัดไชยธาราราม (วัดฉลอง) · 1.8 กม.", time: "4 นาที" },
+      { name: "ห้าแยกฉลอง และท่าเรืออ่าวฉลอง · 3.2 กม.", time: "7 นาที" },
+      { name: "วิลล่ามาร์เก็ต โฮมโปร ฉลอง และโรบินสัน ไลฟ์สไตล์ ฉลอง · 3.5 กม.", time: "8 นาที" },
+      { name: "โรงพยาบาลฉลอง · 3.8 กม.", time: "8 นาที" },
+      { name: "หาดกะตะ / หาดราไวย์ · 8–9 กม.", time: "15 นาที" },
+    ],
+  }),
+  listing({
+    slug: "rawai-villa-a",
+    kind: "villa",
+    title: "บ้านราไวย์ A (Modern Tropical Pool Villa)",
+    name: "Modern Tropical Pool Villa Rawai",
+    location: "ราไวย์, เมืองภูเก็ต",
+    address: "ต.ราไวย์ อ.เมืองภูเก็ต จ.ภูเก็ต",
+    price: 16900000,
+    beds: 3,
+    baths: 4,
+    size: 280,
+    badge: "พูลวิลล่า",
+    typeShort: "พูลวิลล่า",
+    summary: "พูลวิลล่า 3 ห้องนอน สระส่วนตัวระบบเกลือ ห้องโถงเพดานสูงเชื่อมระเบียงริมสระและสวนทรอปิคอล",
+    description:
+      "พูลวิลล่า 3 ห้องนอน (ห้องน้ำในตัวทุกห้อง) พร้อมห้องน้ำรับแขก พื้นที่ใช้สอย 280 ตารางเมตร บนที่ดิน 95 ตารางวา ห้องโถงนั่งเล่นเพดานสูงโปร่ง เชื่อมต่อระเบียงริมสระและสวนทรอปิคอล ครัวยุโรปพร้อมไอส์แลนด์และโซนรับประทานอาหาร",
+    specs: villaSpecs(3, 4, 280, 95),
+    rows: villaRows(95, "ในร่ม 2 คัน + จักรยานยนต์", "ส่วนตัว ระบบเกลือ 3.5 x 8 ม."),
+    features: [
+      { icon: "pool", label: "สระส่วนตัวระบบเกลือ 3.5 x 8 ม." },
+      { icon: "waves", label: "ห้องโถงเพดานสูงโปร่ง" },
+      { icon: "kitchen", label: "ครัวยุโรปพร้อมไอส์แลนด์" },
+      { icon: "park", label: "สวนทรอปิคอล" },
+      { icon: "garage_home", label: "ที่จอดรถในร่ม 2 คัน" },
+    ],
+  }),
+  listing({
+    slug: "rawai-villa-b",
+    kind: "villa",
+    title: "บ้านราไวย์ B (Contemporary Coastal Two-Story Pool Villa)",
+    name: "Contemporary Coastal Pool Villa Rawai",
+    location: "ราไวย์, เมืองภูเก็ต",
+    address: "ต.ราไวย์ อ.เมืองภูเก็ต จ.ภูเก็ต",
+    price: 24500000,
+    beds: 4,
+    baths: 5,
+    size: 410,
+    badge: "พูลวิลล่า 2 ชั้น",
+    typeShort: "พูลวิลล่า",
+    summary: "พูลวิลล่า 2 ชั้น ดีไซน์โมเดิร์นโคสตัล 4 ห้องนอน สระส่วนตัว 4 x 10 ม. พร้อมศาลาริมสระ",
+    description:
+      "พูลวิลล่า 2 ชั้น ดีไซน์โมเดิร์นโคสตัล 4 ห้องนอน (ชั้นล่าง 1 ชั้นบน 3) พื้นที่ใช้สอย 410 ตารางเมตร บนที่ดิน 130 ตารางวา พร้อมระเบียงชมวิวชั้นบน ห้องโถงกลางบ้านแบบ Double-Volume เปิดรับแสงธรรมชาติและลมทะเล สระว่ายน้ำส่วนตัวระบบเกลือ 4 x 10 เมตร และศาลาพักผ่อนริมสระ",
+    specs: villaSpecs(4, 5, 410, 130),
+    rows: villaRows(130, "ในร่ม 2 คัน + หน้าบ้าน 1 คัน (สูงสุด 3 คัน)", "ส่วนตัว ระบบเกลือ 4 x 10 ม."),
+    features: [
+      { icon: "pool", label: "สระส่วนตัวระบบเกลือ 4 x 10 ม." },
+      { icon: "waves", label: "ห้องโถง Double-Volume" },
+      { icon: "explore", label: "ระเบียงชมวิวชั้นบน" },
+      { icon: "park", label: "ศาลาพักผ่อนริมสระ" },
+      { icon: "garage_home", label: "โรงจอดรถในร่ม 2 คัน" },
+    ],
+  }),
+  listing({
+    slug: "bangtao-villa-a",
+    kind: "villa",
+    title: "พูลวิลล่าบางเทา A (The Grand Oasis Pool Villa A)",
+    name: "The Grand Oasis Pool Villa A",
+    location: "บางเทา, ถลาง",
+    address: "บางเทา, ถลาง, ภูเก็ต",
+    price: 28500000,
+    beds: 3,
+    baths: 4,
+    size: 450,
+    badge: "พูลวิลล่า 2 ชั้น",
+    typeShort: "พูลวิลล่า",
+    summary: "พูลวิลล่า 2 ชั้น สไตล์ Modern Tropical Pavilion สระเกลือ 12 x 4 ม. พร้อมจากุซซี่และศาลาริมสระ",
+    description:
+      "วิลล่า 2 ชั้น สไตล์ Modern Tropical Pavilion 3 ห้องนอน (En-suite ทุกห้อง) พร้อม Powder room พื้นที่ใช้สอย 450 ตารางเมตร บนที่ดิน 680 ตารางวา สระว่ายน้ำระบบเกลือขนาดใหญ่ 12 x 4 เมตร อ่างจากุซซี่ ศาลาพักผ่อนริมสระ และสวนหย่อมรอบตัวบ้าน",
+    specs: villaSpecs(3, 4, 450, 680),
+    rows: villaRows(680, "โรงจอดรถในร่ม 2 คัน ประตูอัตโนมัติ", "ระบบเกลือ 12 x 4 ม. + จากุซซี่"),
+    features: [
+      { icon: "pool", label: "สระเกลือ 12 x 4 ม. และจากุซซี่" },
+      { icon: "park", label: "ศาลาพักผ่อนริมสระ" },
+      { icon: "yard", label: "สวนหย่อมรอบตัวบ้าน" },
+      { icon: "bathtub", label: "ห้องน้ำ En-suite ทุกห้อง" },
+      { icon: "garage_home", label: "โรงจอดรถประตูอัตโนมัติ" },
+    ],
+  }),
+  listing({
+    slug: "bangtao-villa-b",
+    kind: "villa",
+    title: "พูลวิลล่าบางเทา B (The Horizon Pool Villa B)",
+    name: "The Horizon Pool Villa B",
+    location: "บางเทา, ถลาง",
+    address: "บางเทา, ถลาง, ภูเก็ต",
+    price: 26900000,
+    beds: 3,
+    baths: 4,
+    size: 420,
+    badge: "พูลวิลล่า 2 ชั้น",
+    typeShort: "พูลวิลล่า",
+    summary: "พูลวิลล่า 2 ชั้น ดีไซน์โปร่งโล่ง เพดาน Double Volume โซนบาร์บีคิวริมสระ Master Bedroom วิวสระแบบพาโนรามา",
+    description:
+      "วิลล่า 2 ชั้น 3 ห้องนอน 4 ห้องน้ำ พื้นที่ใช้สอย 420 ตารางเมตร บนที่ดิน 650 ตารางวา ดีไซน์โปร่งโล่ง เพดานห้องนั่งเล่นสูงแบบ Double Volume โซนบาร์บีคิวนอกบ้านริมสระว่ายน้ำ และ Master Bedroom เปิดรับวิวสระน้ำแบบพาโนรามา",
+    specs: villaSpecs(3, 4, 420, 650),
+    rows: villaRows(650, "โรงจอดรถในร่ม 2 คัน", "ส่วนตัว (ริมสระมีโซนบาร์บีคิว)"),
+    features: [
+      { icon: "pool", label: "สระว่ายน้ำส่วนตัว" },
+      { icon: "waves", label: "ห้องนั่งเล่น Double Volume" },
+      { icon: "kitchen", label: "โซนบาร์บีคิวริมสระ" },
+      { icon: "bed", label: "Master Bedroom วิวสระพาโนรามา" },
+      { icon: "garage_home", label: "โรงจอดรถในร่ม 2 คัน" },
+    ],
+  }),
+  listing({
+    slug: "bangtao-villa-c",
+    kind: "villa",
+    title: "พูลวิลล่าบางเทา C (The Sanctuary Pool Villa C)",
+    name: "The Sanctuary Pool Villa C",
+    location: "บางเทา, ถลาง",
+    address: "บางเทา, ถลาง, ภูเก็ต",
+    price: 32000000,
+    beds: 4,
+    baths: 5,
+    size: 480,
+    badge: "พูลวิลล่าชั้นเดียว",
+    typeShort: "พูลวิลล่า",
+    summary: "วิลล่าชั้นเดียวทรงตัว U ล้อมรอบสระส่วนตัว 4 ห้องนอน มีศาลาใหญ่ สวนป่าเขตร้อน และจุดชาร์จ EV",
+    description:
+      "วิลล่าชั้นเดียว (Single-Story Luxury Estate) แบบตัว U ล้อมรอบสระว่ายน้ำส่วนตัว 4 ห้องนอน 5 ห้องน้ำ (En-suite 4 ห้อง + Powder room) พื้นที่ใช้สอย 480 ตารางเมตร บนที่ดิน 720 ตารางวา เหมาะสำหรับครอบครัวที่ต้องการความสะดวกสบาย มีศาลาพักผ่อนขนาดใหญ่และสวนป่าเขตร้อนส่วนตัว",
+    specs: villaSpecs(4, 5, 480, 720),
+    rows: villaRows(720, "โรงจอดรถ 2 คัน พร้อมจุดชาร์จ EV", "ส่วนตัว ล้อมด้วยตัวบ้านทรง U"),
+    features: [
+      { icon: "pool", label: "สระส่วนตัวล้อมด้วยตัวบ้านทรง U" },
+      { icon: "park", label: "ศาลาพักผ่อนขนาดใหญ่" },
+      { icon: "yard", label: "สวนป่าเขตร้อนส่วนตัว" },
+      { icon: "solar_power", label: "จุดชาร์จ EV" },
+      { icon: "garage_home", label: "โรงจอดรถกว้างขวาง 2 คัน" },
+    ],
+  }),
+  listing({
+    slug: "bangtao-villa-d",
+    kind: "villa",
+    title: "พูลวิลล่าบางเทา D (The Prestige Pool Villa D)",
+    name: "The Prestige Pool Villa D",
+    location: "บางเทา, ถลาง",
+    address: "บางเทา, ถลาง, ภูเก็ต",
+    price: 35500000,
+    beds: 4,
+    baths: 5,
+    size: 520,
+    badge: "พูลวิลล่า 2 ชั้น",
+    typeShort: "พูลวิลล่า",
+    summary: "พูลวิลล่า 2 ชั้น ดีไซน์ร่วมสมัย สระ Infinity Edge พร้อม Sunken Lounge โถง Grand Living open-plan",
+    description:
+      "วิลล่า 2 ชั้น ดีไซน์ร่วมสมัย 4 ห้องนอน 5 ห้องน้ำ พื้นที่ใช้สอย 520 ตารางเมตร บนที่ดิน 780 ตารางวา โถงกลางบ้านแบบ Grand Living open-plan สระว่ายน้ำ Infinity Edge พร้อมพื้นที่ตื้นสำหรับนั่งพักผ่อน (Sunken Lounge) และสวนหินธรรมชาติในห้องน้ำหลัก",
+    specs: villaSpecs(4, 5, 520, 780),
+    rows: villaRows(780, "ที่จอดรถในร่มขนาดใหญ่ 2 คัน", "Infinity Edge + Sunken Lounge"),
+    features: [
+      { icon: "pool", label: "สระ Infinity Edge" },
+      { icon: "waves", label: "Sunken Lounge" },
+      { icon: "park", label: "โถง Grand Living open-plan" },
+      { icon: "bathtub", label: "สวนหินธรรมชาติในห้องน้ำหลัก" },
+      { icon: "garage_home", label: "ที่จอดรถในร่มขนาดใหญ่" },
+    ],
+  }),
+  listing({
+    slug: "bangtao-villa-e",
+    kind: "villa",
+    title: "พูลวิลล่าบางเทา E (The Imperial Pool Villa E)",
+    name: "The Imperial Pool Villa E",
+    location: "บางเทา, ถลาง",
+    address: "บางเทา, ถลาง, ภูเก็ต",
+    price: 42000000,
+    beds: 5,
+    baths: 6,
+    size: 610,
+    badge: "Ultra-Luxury Estate",
+    typeShort: "พูลวิลล่า",
+    summary: "วิลล่าหรู 2 ชั้นหลังใหญ่ที่สุด 5 ห้องนอน สระเกลือพร้อมจากุซซี่และ Sunken Fire Pit ห้องน้ำสปาส่วนตัว",
+    description:
+      "วิลล่าขนาดใหญ่ที่สุด 2 ชั้น (Ultra-Luxury Estate) 5 ห้องนอนพร้อมระเบียงส่วนตัว 6 ห้องน้ำ (5 En-suite + 1 Powder room) พื้นที่ใช้สอย 610 ตารางเมตร บนที่ดิน 920 ตารางวา ห้องนั่งเล่นเพดานสูงพิเศษ โซนสระว่ายน้ำระบบเกลือพร้อมจากุซซี่และ Sunken Fire Pit นอกบ้าน และห้องน้ำสปาส่วนตัวพร้อมสวนหินธรรมชาติ",
+    specs: villaSpecs(5, 6, 610, 920),
+    rows: villaRows(920, "โรงจอดรถในร่ม 2 คัน (รองรับ SUV และซีดานหรู)", "ระบบเกลือ + จากุซซี่ + Sunken Fire Pit"),
+    features: [
+      { icon: "pool", label: "สระเกลือพร้อมจากุซซี่" },
+      { icon: "park", label: "Sunken Fire Pit" },
+      { icon: "bathtub", label: "ห้องน้ำสปาส่วนตัว" },
+      { icon: "bed", label: "5 ห้องนอนพร้อมระเบียงส่วนตัว" },
+      { icon: "garage_home", label: "โรงจอดรถรองรับ SUV" },
+    ],
+  }),
+  listing({
+    slug: "kamala-villa",
+    kind: "villa",
+    title: "วิลล่ากมลา (Luxury Seaview Cliffside Pool Villa)",
+    name: "Luxury Seaview Cliffside Pool Villa Kamala",
+    location: "กมลา, กะทู้",
+    address: "ต.กมลา อ.กะทู้ จ.ภูเก็ต",
+    price: 48900000,
+    beds: 4,
+    baths: 5,
+    size: 580,
+    badge: "พูลวิลล่าวิวทะเล",
+    typeShort: "พูลวิลล่า",
+    summary: "วิลล่าหรู 2 ชั้นบนเนินเขา วิวทะเลหาดกมลา 180 องศา สระ Infinity Edge พร้อม Sunken Lounge",
+    description:
+      "วิลล่าหรู 2 ชั้นบนเนินเขา วิวทะเลหาดกมลาแบบเปิดโล่ง 180 องศา 4 ห้องนอน (Master Bedroom วิวทะเลพาโนรามา 2 ห้อง) 5 ห้องน้ำ พื้นที่ใช้สอย 580 ตารางเมตร บนที่ดิน 180 ตารางวา สระ Infinity Edge ระบบเกลือ 4.5 x 12 เมตร พร้อม Sunken Lounge ห้องโถง Double-Volume เปิดรับลมทะเล เชื่อมครัวยุโรปและโซนรับประทานอาหาร ศาลาพักผ่อนกลางแจ้งและพื้นที่บาร์บีคิวริมสระ",
+    specs: villaSpecs(4, 5, 580, 180),
+    rows: villaRows(180, "โรงจอดรถในร่ม 2 คัน + จักรยานยนต์", "Infinity Edge ระบบเกลือ 4.5 x 12 ม."),
+    features: [
+      { icon: "waves", label: "วิวทะเลหาดกมลา 180 องศา" },
+      { icon: "pool", label: "สระ Infinity Edge 4.5 x 12 ม." },
+      { icon: "bathtub", label: "อ่างอาบน้ำและ Rain Shower" },
+      { icon: "kitchen", label: "ครัวยุโรปและโซนรับประทานอาหาร" },
+      { icon: "park", label: "ศาลาและบาร์บีคิวริมสระ" },
+    ],
+  }),
 ];
 
 export const getBySlug = (slug: string) => properties.find((p) => p.slug === slug);
-export const categories: ("ทั้งหมด" | Category)[] = ["ทั้งหมด", "บ้าน", "ทาวน์โฮม", "คอนโดมิเนียม"];
+export const categories: ("ทั้งหมด" | Category)[] = ["ทั้งหมด", "บ้าน", "คอนโดมิเนียม", "ที่ดิน"];

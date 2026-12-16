@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import type { Property } from "@/data/properties";
+import { propertyHref, type Property } from "@/data/properties";
 
 export function propertyMetadata(p: Property): Metadata {
-  const path = `/${p.slug}`;
+  const path = propertyHref(p);
   const title = `${p.name} — ${p.category}${p.tx === "เช่า" ? "ให้เช่า" : "ขาย"} ${p.priceText}`;
-  const description = `${p.typeShort} ${p.beds} ห้องนอน ${p.baths} ห้องน้ำ ${p.area} ที่ ${p.location} ภูเก็ต ${p.priceText}. ${p.summary}`;
-  const g = p.detail?.gallery[0];
+  const rooms = p.beds > 0 ? ` ${p.beds} ห้องนอน ${p.baths} ห้องน้ำ` : "";
+  const description = `${p.typeShort}${rooms} ${p.area} ที่ ${p.location} ภูเก็ต ${p.priceText}. ${p.summary}`;
+  const g = p.detail.gallery[0];
   return {
     title,
     description,
