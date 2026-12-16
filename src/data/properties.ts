@@ -34,6 +34,7 @@ export interface Property {
   address: string;
   location: string; // breadcrumb location
   price: number;
+  salePrice?: number;
   priceText: string;
   psmText: string;
   beds: number; // 0 for land
@@ -81,6 +82,7 @@ interface Input {
   location: string;
   address: string;
   price: number;
+  salePrice?: number;
   beds?: number;
   baths?: number;
   /** usable area in sq.m., or land size in sq.wah for land */
@@ -107,7 +109,8 @@ function listing(i: Input): Property {
     address: i.address,
     location: i.location,
     price: i.price,
-    priceText: i.tx === "เช่า" ? `${baht(i.price)} / เดือน` : baht(i.price),
+    salePrice: i.salePrice,
+    priceText: i.salePrice ? `เช่า ${baht(i.price)} / เดือน หรือขาย ${baht(i.salePrice)}` : i.tx === "เช่า" ? `${baht(i.price)} / เดือน` : baht(i.price),
     psmText: i.psmText ?? `${baht(i.price / i.size)} / ตารางเมตร`,
     beds: i.beds ?? 0,
     baths: i.baths ?? 0,
@@ -251,14 +254,15 @@ export const properties: Property[] = [
     location: "ฉลอง, เมืองภูเก็ต",
     address: "ต.ฉลอง อ.เมืองภูเก็ต จ.ภูเก็ต",
     price: 80000,
+    salePrice: 19350000,
     tx: "เช่า",
     size: 645,
     psmText: "สัญญาเช่าขั้นต่ำ 1 ปี",
-    badge: "ที่ดินเปล่าให้เช่า · แปลงมุม",
+    badge: "ที่ดินขายหรือให้เช่า · แปลงมุม",
     typeShort: "ที่ดินเปล่า",
     summary: "ที่ดินให้เช่า 1 ไร่ 2 งาน 45 ตร.ว. แปลงมุม 2 ทางเข้า-ออก ปรับถมแล้ว ด้านหลังเห็นวิวทิวเขา เหมาะสร้างพูลวิลล่าหรือบ้านพักตากอากาศ",
     description:
-      "ที่ดินเปล่าแปลงมุมรูปสี่เหลี่ยม ติดถนนสาธารณประโยชน์ลาดยาง 2 เลน กว้าง 8 เมตร และติดถนนซอยด้านข้าง เข้า-ออกได้ 2 ทาง ไฟฟ้าและน้ำประปาเข้าถึงหน้าแปลง ปรับถมเรียบร้อย ระดับสูงเสมอถนน น้ำไม่ท่วมขัง ด้านหลังเห็นวิวทิวเขาเขียวขจี บรรยากาศเงียบสงบเป็นส่วนตัว เหมาะสำหรับสร้างโครงการพูลวิลล่าหรือบ้านพักตากอากาศ ให้เช่า 80,000 บาทต่อเดือน สัญญาขั้นต่ำ 1 ปี",
+      "ที่ดินเปล่าแปลงมุมรูปสี่เหลี่ยม ติดถนนสาธารณประโยชน์ลาดยาง 2 เลน กว้าง 8 เมตร และติดถนนซอยด้านข้าง เข้า-ออกได้ 2 ทาง ไฟฟ้าและน้ำประปาเข้าถึงหน้าแปลง ปรับถมเรียบร้อย ระดับสูงเสมอถนน น้ำไม่ท่วมขัง ด้านหลังเห็นวิวทิวเขาเขียวขจี บรรยากาศเงียบสงบเป็นส่วนตัว เหมาะสำหรับสร้างโครงการพูลวิลล่าหรือบ้านพักตากอากาศ ขาย 19,350,000 บาท หรือให้เช่า 80,000 บาทต่อเดือน สัญญาเช่าขั้นต่ำ 1 ปี",
     specs: [
       { label: "ขนาดที่ดิน", value: "645 ตร.ว." },
       { label: "เนื้อที่", value: "1 ไร่ 2 งาน 45 ตร.ว." },

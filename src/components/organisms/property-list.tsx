@@ -15,9 +15,9 @@ export function PropertyList({ fixed }: { fixed?: Category }) {
   const list = properties.filter(
     (p) =>
       (fixed ? p.category === fixed : applied.category === "ทั้งหมด" || p.category === applied.category) &&
-      (applied.tx === "ทั้งหมด" || p.tx === applied.tx) &&
+      (applied.tx === "ทั้งหมด" || p.tx === applied.tx || (applied.tx === "ซื้อ" && p.salePrice !== undefined)) &&
       (!kw || p.title.toLowerCase().includes(kw) || p.address.toLowerCase().includes(kw)) &&
-      (p.tx === "เช่า" || p.price <= max),
+      (applied.tx === "ซื้อ" ? (p.salePrice ?? p.price) <= max : p.tx === "เช่า" || p.price <= max),
   );
 
   return (
