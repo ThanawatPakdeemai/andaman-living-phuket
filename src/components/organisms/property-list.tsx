@@ -1,0 +1,65 @@
+"use client";
+
+import { PropertyCard } from "@/components/molecules/property-card";
+import { Icon } from "@/components/atoms/icon";
+import { categories, properties } from "@/data/properties";
+import { useListingStore } from "@/stores/listing-store";
+import { cn } from "@/lib/utils";
+
+export function PropertyList() {
+  const { applied, setCategory, reset } = useListingStore();
+  const kw = applied.keyword.trim().toLowerCase();
+  const max = applied.maxPrice === "all" ? Infinity : Number(applied.maxPrice);
+
+  const list = properties.filter(
+    (p) =>
+      (applied.category === "ทั้งหมด" || p.category === applied.category) &&
+      (applied.tx === "ทั้งหมด" || p.tx === applied.tx) &&
+      (!kw || p.title.toLowerCase().includes(kw) || p.address.toLowerCase().includes(kw)) &&
+      (p.tx === "เช่า" || p.price <= max),
+  );
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ตัวกรองประเภทอสังหาริมทรัพย์">
+        {categories.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={applied.category === c}
+            onClick={() => setCategory(c)}
+            className={cn(
+              "px-4 py-2 rounded-full font-label text-label-md cursor-pointer transition-colors duration-state-change",
+              applied.category === c
+                ? "bg-light-primary text-light-on-primary"
+                : "bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container",
+            )}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between border-b border-light-outline-variant pb-3 -mt-2">
+        <span aria-live="polite" className="font-label text-label-md text-light-on-surface-variant tabular-nums">
+          แสดง {list.length} โครงการ
+        </span>
+        <span className="font-body text-body-sm text-light-on-surface-variant">คลิกที่โครงการเพื่อดูรายละเอียดเพิ่มเติม</span>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {list.length === 0 ? (
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-10 text-center flex flex-col items-center gap-3">
+            <Icon name="search_off" size={40} className="text-light-on-surface-variant" />
+            <p className="font-title text-title-md text-light-on-surface">ไม่พบโครงการที่ตรงกับเงื่อนไข</p>
+            <button type="button" onClick={reset} className="px-5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer">
+              แสดงทั้งหมด
+            </button>
+          </div>
+        ) : (
+          list.map((p) => <PropertyCard key={p.id} p={p} />)
+        )}
+      </div>
+    </>
+  );
+}

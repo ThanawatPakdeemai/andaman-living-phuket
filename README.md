@@ -5,12 +5,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
 bun dev
 ```
 
@@ -34,3 +29,18 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Routes (one per design file)
+
+| Route | Design file |
+|---|---|
+| `/` | index.html (landing) |
+| `/home` | home.html (บ้าน) |
+| `/condominium` | condominium.html |
+| `/townhome` | townhome.html |
+| `/loan-calculator` | loan-calculator.html |
+| `/contact-us` | contactUs.html (`/contactUs` redirects here) |
+
+## Components (atomic design)
+
+`src/components/` — `atoms` (icon, line-qr, json-ld) + `ui` (shadcn primitives) → `molecules` (property-card, contact-form, gallery, …) → `organisms` (header, footer, hero, property-list, loan-calculator, …) → `templates` (main-template, property-detail-template) → pages in `src/app`.
