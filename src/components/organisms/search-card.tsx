@@ -60,7 +60,7 @@ export function SearchCard() {
               type="search"
               value={draft.keyword}
               onChange={(e) => setDraft({ keyword: e.target.value })}
-              placeholder="เช่น วิชิต, ราไวย์, กะทู้, เดอะ เบส"
+              placeholder="เช่น ป่าตอง, ราไวย์, บางเทา, กมลา"
               className={cn(field, "pl-10 pr-3.5")}
             />
           </div>
@@ -71,8 +71,8 @@ export function SearchCard() {
           <select value={draft.category} onChange={(e) => setDraft({ category: e.target.value as CategoryFilter })} className={field}>
             <option value="ทั้งหมด">ทุกประเภท</option>
             <option value="บ้าน">บ้าน</option>
-            <option value="ทาวน์โฮม">ทาวน์โฮม</option>
             <option value="คอนโดมิเนียม">คอนโดมิเนียม</option>
+            <option value="ที่ดิน">ที่ดิน</option>
           </select>
         </label>
 
@@ -80,9 +80,11 @@ export function SearchCard() {
           <span className="font-label text-label-md text-light-on-surface">งบประมาณสูงสุด</span>
           <select value={draft.maxPrice} onChange={(e) => setDraft({ maxPrice: e.target.value })} className={field}>
             <option value="all">ไม่จำกัด</option>
-            <option value="3000000">ไม่เกิน 3 ล้าน</option>
-            <option value="6000000">ไม่เกิน 6 ล้าน</option>
-            <option value="12000000">ไม่เกิน 12 ล้าน</option>
+            <option value="5000000">ไม่เกิน 5 ล้าน</option>
+            <option value="10000000">ไม่เกิน 10 ล้าน</option>
+            <option value="20000000">ไม่เกิน 20 ล้าน</option>
+            <option value="30000000">ไม่เกิน 30 ล้าน</option>
+            <option value="50000000">ไม่เกิน 50 ล้าน</option>
           </select>
         </label>
 

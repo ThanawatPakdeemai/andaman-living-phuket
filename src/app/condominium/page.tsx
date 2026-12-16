@@ -1,11 +1,16 @@
-import { PropertyDetailTemplate } from "@/components/templates/property-detail-template";
-import { getBySlug } from "@/data/properties";
-import { propertyMetadata } from "@/lib/seo";
+import type { Metadata } from "next";
+import { CategoryTemplate } from "@/components/templates/category-template";
 
-const property = getBySlug("condominium")!;
+const title = "คอนโดมิเนียมป่าตอง ภูเก็ต";
+const description = "คอนโดมิเนียมในป่าตอง ภูเก็ต ตั้งแต่ห้อง 1 ห้องนอนถึงเพนต์เฮาส์วิวอ่าวป่าตอง ดูราคา ขนาด และรูปภาพจริง";
 
-export const metadata = propertyMetadata(property);
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: "/condominium" },
+  openGraph: { url: "/condominium", title: `${title} | Andaman Living Phuket`, description },
+};
 
 export default function Page() {
-  return <PropertyDetailTemplate property={property} />;
+  return <CategoryTemplate category="คอนโดมิเนียม" icon="waves" title={title} intro="คอนโดใกล้หาดป่าตอง ตั้งแต่ห้อง 1 ห้องนอนถึงเพนต์เฮาส์วิวอ่าว" />;
 }

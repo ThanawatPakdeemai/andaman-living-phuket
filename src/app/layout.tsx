@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "th_TH",
     siteName: site.name,
-    images: [{ url: "/images/similan.png", width: 800, height: 533, alt: "ชายหาดและน้ำทะเลใสของภูเก็ต" }],
+    images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: "ชายหาดและน้ำทะเลใสของภูเก็ต" }],
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
@@ -38,7 +38,7 @@ const orgLd = {
   "@id": abs("/#organization"),
   name: site.name,
   url: SITE_URL,
-  image: abs("/images/similan.png"),
+  image: abs("/images/og.jpg"),
   telephone: "+66-76-248-900",
   email: site.email,
   address: {

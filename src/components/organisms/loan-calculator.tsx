@@ -47,9 +47,9 @@ function Actions({ onReset }: { onReset: () => void }) {
 }
 
 const presets = [
-  { label: "คอนโด ฿2,700,000", amount: 2700000 },
-  { label: "ทาวน์โฮม ฿3,450,000", amount: 3450000 },
-  { label: "บ้านเดี่ยว ฿8,900,000", amount: 8900000 },
+  { label: "คอนโด ฿4,950,000", amount: 4950000 },
+  { label: "คอนโด ฿7,490,000", amount: 7490000 },
+  { label: "พูลวิลล่า ฿16,900,000", amount: 16900000 },
 ];
 
 export function LoanCalculator({ variant = "section" }: { variant?: Variant }) {

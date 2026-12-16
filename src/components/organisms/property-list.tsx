@@ -2,18 +2,19 @@
 
 import { PropertyCard } from "@/components/molecules/property-card";
 import { Icon } from "@/components/atoms/icon";
-import { categories, properties } from "@/data/properties";
+import { categories, properties, type Category } from "@/data/properties";
 import { useListingStore } from "@/stores/listing-store";
 import { cn } from "@/lib/utils";
 
-export function PropertyList() {
+/** `fixed` = a category page: that category only, no category chips. */
+export function PropertyList({ fixed }: { fixed?: Category }) {
   const { applied, setCategory, reset } = useListingStore();
   const kw = applied.keyword.trim().toLowerCase();
   const max = applied.maxPrice === "all" ? Infinity : Number(applied.maxPrice);
 
   const list = properties.filter(
     (p) =>
-      (applied.category === "ทั้งหมด" || p.category === applied.category) &&
+      (fixed ? p.category === fixed : applied.category === "ทั้งหมด" || p.category === applied.category) &&
       (applied.tx === "ทั้งหมด" || p.tx === applied.tx) &&
       (!kw || p.title.toLowerCase().includes(kw) || p.address.toLowerCase().includes(kw)) &&
       (p.tx === "เช่า" || p.price <= max),
@@ -21,6 +22,7 @@ export function PropertyList() {
 
   return (
     <>
+      {!fixed && (
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ตัวกรองประเภทอสังหาริมทรัพย์">
         {categories.map((c) => (
           <button
@@ -39,6 +41,7 @@ export function PropertyList() {
           </button>
         ))}
       </div>
+      )}
 
       <div className="flex items-center justify-between border-b border-light-outline-variant pb-3 -mt-2">
         <span aria-live="polite" className="font-label text-label-md text-light-on-surface-variant tabular-nums">
