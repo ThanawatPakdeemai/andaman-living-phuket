@@ -25,6 +25,7 @@ export function Header() {
 
   const loanHref = "/loan-calculator";
   const contactHref = "/contact-us";
+  const bookHref = "/book-viewing";
   const catItem = (c: { label: Cat; href: string }, cls: (active: boolean) => string) => {
     const active = pathname === c.href;
     return (
@@ -57,6 +58,13 @@ export function Header() {
             className={cn(base, isLoan ? "bg-light-surface-container-low text-light-secondary" : cn(idle, "hover:text-light-secondary"))}
           >
             คำนวณสินเชื่อ
+          </Link>
+          <Link
+            href={bookHref}
+            aria-current={pathname === bookHref ? "page" : undefined}
+            className={cn(base, pathname === bookHref ? "bg-light-surface-container-low text-light-primary" : cn(idle, "hover:text-light-primary"))}
+          >
+            นัดชมบ้าน
           </Link>
           <Link
             href={contactHref}
@@ -101,6 +109,13 @@ export function Header() {
             className={cn("px-3 py-2.5 rounded font-label text-label-lg", isLoan ? "text-light-secondary bg-light-surface-container-low" : "text-light-on-surface hover:bg-light-surface-container-low")}
           >
             คำนวณสินเชื่อ
+          </Link>
+          <Link
+            href={bookHref}
+            onClick={() => setOpen(false)}
+            className={cn("px-3 py-2.5 rounded font-label text-label-lg", pathname === bookHref ? "text-light-primary bg-light-surface-container-low" : "text-light-on-surface hover:bg-light-surface-container-low")}
+          >
+            นัดชมบ้าน
           </Link>
           <Link
             href={contactHref}

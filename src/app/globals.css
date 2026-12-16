@@ -7,6 +7,21 @@
 
 /* Design tokens: andaman_living_phuket_design_system.md */
 @theme inline {
+  /* shadcn token aliases -> house tokens, so generated ui/ components (calendar, popover, button) match the design */
+  --color-background: var(--color-light-surface-container-lowest);
+  --color-foreground: var(--color-light-on-surface);
+  --color-popover: var(--color-light-surface-container-lowest);
+  --color-popover-foreground: var(--color-light-on-surface);
+  --color-primary: var(--color-light-primary);
+  --color-primary-foreground: var(--color-light-on-primary);
+  --color-secondary: var(--color-light-surface-container);
+  --color-secondary-foreground: var(--color-light-on-surface);
+  --color-muted: var(--color-light-surface-container-low);
+  --color-muted-foreground: var(--color-light-on-surface-variant);
+  --color-destructive: var(--color-light-error);
+  --color-border: var(--color-light-outline-variant);
+  --color-input: var(--color-light-outline-variant);
+  --color-ring: var(--color-light-primary);
   --color-line-brand: #06c755;
   --color-on-line-brand: #00290f;
 
