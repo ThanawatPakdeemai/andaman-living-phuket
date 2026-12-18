@@ -4,9 +4,24 @@ import "./globals.css";
 import { JsonLd } from "@/components/atoms/json-ld";
 import { SITE_URL, abs, site } from "@/lib/site";
 
-const prompt = Prompt({ subsets: ["thai", "latin"], weight: ["500", "600", "700"], variable: "--font-prompt", display: "swap" });
-const notoThai = Noto_Sans_Thai({ subsets: ["thai", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-noto-thai", display: "swap" });
-const splineMono = Spline_Sans_Mono({ subsets: ["latin"], weight: ["500"], variable: "--font-spline-mono", display: "swap" });
+const prompt = Prompt({
+  subsets: ["thai", "latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-prompt",
+  display: "swap",
+});
+const notoThai = Noto_Sans_Thai({
+  subsets: ["thai", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-noto-thai",
+  display: "swap",
+});
+const splineMono = Spline_Sans_Mono({
+  subsets: ["latin"],
+  weight: ["500"],
+  variable: "--font-spline-mono",
+  display: "swap",
+});
 
 const ICON_FONT =
   "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance,add_home,arrow_back,badge,bathtub,bed,calculate,calendar_month,call,chat,check_circle,chevron_left,chevron_right,close,directions_car,expand_less,expand_more,explore,fitness_center,garage_home,image_not_supported,kitchen,laptop_mac,local_parking,location_on,mail,menu,park,pool,qr_code_2,real_estate_agent,schedule,search,search_off,send,solar_power,support_agent,verified_user,waves,yard&display=block";
@@ -23,14 +38,26 @@ export const metadata: Metadata = {
     type: "website",
     locale: "th_TH",
     siteName: site.name,
-    images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: "ชายหาดและน้ำทะเลใสของภูเก็ต" }],
+    images: [
+      {
+        url: "/images/og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "ชายหาดและน้ำทะเลใสของภูเก็ต",
+      },
+    ],
   },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false },
+  icons: { icon: "/favicon.svg" },
 };
 
-export const viewport: Viewport = { themeColor: "#00604F", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: "#00604F",
+  width: "device-width",
+  initialScale: 1,
+};
 
 const orgLd = {
   "@context": "https://schema.org",
@@ -53,12 +80,23 @@ const siteLd = {
   inLanguage: "th",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="th" className={`${prompt.variable} ${notoThai.variable} ${splineMono.variable}`}>
+    <html
+      lang="th"
+      className={`${prompt.variable} ${notoThai.variable} ${splineMono.variable}`}
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
         <link rel="stylesheet" href={ICON_FONT} />
       </head>
       <body className="bg-light-surface text-light-on-surface font-body antialiased">
