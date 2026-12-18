@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false },
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon-bg.svg" },
 };
 
 export const viewport: Viewport = {

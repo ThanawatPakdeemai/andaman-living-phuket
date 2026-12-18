@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%">
+  <defs>
+    <style>
+      .green { fill: #0ec78e; }
+      .green-stroke { fill: none; stroke: #0ec78e; stroke-width: 24; stroke-linecap: round; stroke-linejoin: round; }
+      .cream-stroke { fill: none; stroke: #f7f4ec; stroke-width: 48; stroke-linecap: butt; stroke-linejoin: round; }
+      .cream { fill: #f7f4ec; }
+    </style>
+  </defs>
+
+  
+  <rect width="1000" height="1000" fill="#062840" />
+
+  
+  <path class="cream-stroke" d="
+    M 265 445
+    L 265 620
+    Q 265 715 355 715
+    L 365 715
+    L 365 805
+    L 455 715
+    L 645 715
+    Q 735 715 735 620
+    L 735 445
+  " />
+
+  
+  <g class="green">
+    
+    <path d="
+      M 210 445
+      L 500 212
+      L 790 445
+    " fill="none" stroke="#0ec78e" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" />
+    
+    
+    <rect x="638" y="202" width="84" height="150" rx="18" ry="18" />
+  </g>
+
+  
+  <g class="cream">
+    
+    <path d="
+      M 340 480
+      Q 340 460 360 452
+      L 476 408
+      Q 498 400 498 422
+      L 498 680
+      L 476 680
+      L 476 435
+      L 422 455
+      Q 410 460 410 475
+      L 410 680
+      L 340 680
+      Z
+    " />
+    
+    <circle cx="445" cy="575" r="14" />
+  </g>
+
+  
+  <g>
+    
+    <polyline class="green-stroke" points="500,498 552,498 602,442" />
+    <circle cx="634" cy="442" r="23" fill="#062840" stroke="#0ec78e" stroke-width="22" />
+
+    
+    <line class="green-stroke" x1="500" y1="540" x2="624" y2="540" />
+    <circle cx="655" cy="540" r="23" fill="#062840" stroke="#0ec78e" stroke-width="22" />
+
+    
+    <polyline class="green-stroke" points="500,592 552,592 602,648" />
+    <circle cx="634" cy="648" r="23" fill="#062840" stroke="#0ec78e" stroke-width="22" />
+  </g>
+</svg>
