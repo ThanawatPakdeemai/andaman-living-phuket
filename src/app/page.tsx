@@ -5,7 +5,8 @@ import { PropertyModal } from "@/components/organisms/property-modal";
 import { HomeContactSection } from "@/components/organisms/home-contact-section";
 import { MainTemplate } from "@/components/templates/main-template";
 import { JsonLd } from "@/components/atoms/json-ld";
-import { properties, propertyHref } from "@/data/properties";
+import { propertyHref, type Property } from "@/data/properties";
+import { getProperties } from "@/lib/catalog";
 import { abs, site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: { url: "/", title: "Andaman Living Phuket — ค้นหา ซื้อขาย เช่า อสังหาริมทรัพย์ภูเก็ต", description: site.description },
 };
 
-const listLd = {
+const listLd = (properties: Property[]) => ({
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "โครงการแนะนำในภูเก็ต",
@@ -25,9 +26,10 @@ const listLd = {
     url: abs(propertyHref(p)),
     name: p.title,
   })),
-};
+});
 
-export default function HomePage() {
+export default async function HomePage() {
+  const properties = await getProperties();
   return (
     <MainTemplate footer="rich">
       <Hero />
@@ -40,14 +42,14 @@ export default function HomePage() {
               ดูข้อมูลสรุปโครงการ ราคาต่อตารางเมตร และรายละเอียดเบื้องต้นก่อนกดเข้าหน้าข้อมูลโครงการ
             </p>
           </div>
-          <PropertyList />
+          <PropertyList properties={properties} />
         </div>
       </section>
 
       <HomeContactSection />
 
-      <PropertyModal />
-      <JsonLd data={listLd} />
+      <PropertyModal properties={properties} />
+      <JsonLd data={listLd(properties)} />
     </MainTemplate>
   );
 }

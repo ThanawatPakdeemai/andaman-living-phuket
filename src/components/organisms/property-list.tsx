@@ -2,12 +2,12 @@
 
 import { PropertyCard } from "@/components/molecules/property-card";
 import { Icon } from "@/components/atoms/icon";
-import { categories, properties, type Category } from "@/data/properties";
+import { categories, type Category, type Property } from "@/data/properties";
 import { useListingStore } from "@/stores/listing-store";
 import { cn } from "@/lib/utils";
 
 /** `fixed` = a category page: that category only, no category chips. */
-export function PropertyList({ fixed }: { fixed?: Category }) {
+export function PropertyList({ properties, fixed }: { properties: Property[]; fixed?: Category }) {
   const { applied, setCategory, reset } = useListingStore();
   const kw = applied.keyword.trim().toLowerCase();
   const max = applied.maxPrice === "all" ? Infinity : Number(applied.maxPrice);
