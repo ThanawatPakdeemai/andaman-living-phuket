@@ -1,6 +1,6 @@
 "use server";
 
-import { properties } from "@/data/properties";
+import { getProperties } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { HOURS, MAX_DAYS_AHEAD, slotISO, pad } from "@/lib/viewing";
 
@@ -33,7 +33,7 @@ export async function bookViewing(form: FormData): Promise<BookResult> {
   const v = (k: string) => String(form.get(k) ?? "").trim();
   const [propertyId, date, name, email, phone] = ["propertyId", "date", "name", "email", "phone"].map(v);
   const hour = Number(v("hour"));
-  const property = properties.find((p) => p.id === propertyId);
+  const property = (await getProperties()).find((p) => p.id === propertyId);
   if (!property || !validDate(date) || !HOURS.includes(hour) || !name || !/^\S+@\S+\.\S+$/.test(email) || phone.length < 8 || name.length > 100 || email.length > 200 || phone.length > 30)
     return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
   if (new Date(slotISO(date, hour)).getTime() < Date.now()) return { ok: false, error: "ช่วงเวลานี้ผ่านไปแล้ว" };

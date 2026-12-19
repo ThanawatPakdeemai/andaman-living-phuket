@@ -4,10 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/icon";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { properties, propertyHref } from "@/data/properties";
+import { propertyHref, type Property } from "@/data/properties";
 import { useListingStore } from "@/stores/listing-store";
 
-export function PropertyModal() {
+export function PropertyModal({ properties }: { properties: Property[] }) {
   const { modalId, closeModal } = useListingStore();
   const p = properties.find((x) => x.id === modalId);
 
