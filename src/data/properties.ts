@@ -111,7 +111,7 @@ function listing(i: Input): Property {
     price: i.price,
     salePrice: i.salePrice,
     priceText: i.salePrice ? `เช่า ${baht(i.price)} / เดือน หรือขาย ${baht(i.salePrice)}` : i.tx === "เช่า" ? `${baht(i.price)} / เดือน` : baht(i.price),
-    psmText: i.psmText ?? `${baht(i.price / i.size)} / ตารางเมตร`,
+    psmText: i.psmText ?? `${baht(i.price / i.size)} / ตารางเมตร${i.tx === "เช่า" ? " / เดือน" : ""}`,
     beds: i.beds ?? 0,
     baths: i.baths ?? 0,
     area: land ? `${i.size} ตร.ว.` : `${i.size} ตร.ม.`,
@@ -155,8 +155,8 @@ const villaRows = (land: number, parking: string, pool: string): Detail["rows"] 
   { label: "สระว่ายน้ำ", value: pool },
 ];
 
-export const properties: Property[] = [
-  listing({
+const inputs: Input[] = [
+  {
     slug: "patong-azure-a",
     kind: "condo",
     title: "คอนโดป่าตอง A (Patong Azure Residences A)",
@@ -185,8 +185,8 @@ export const properties: Property[] = [
       { icon: "explore", label: "ระเบียงชมวิวทะเลและเมือง" },
       { icon: "local_parking", label: "ที่จอดรถใต้ดินและอาคารจอดรถ" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "patong-beachfront-b",
     kind: "condo",
     title: "คอนโดป่าตอง B (Patong Beachfront Oasis B)",
@@ -215,8 +215,8 @@ export const properties: Property[] = [
       { icon: "waves", label: "ระเบียงชมวิวทะเล" },
       { icon: "local_parking", label: "ที่จอดรถในร่ม" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "patong-crest-c",
     kind: "condo",
     title: "คอนโดป่าตอง C (Patong Crest Luxury Condominium C)",
@@ -245,8 +245,8 @@ export const properties: Property[] = [
       { icon: "bed", label: "3 ห้องนอน" },
       { icon: "local_parking", label: "ที่จอดรถประจำ 2 คัน" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "chalong-land",
     kind: "land",
     title: "ที่ดินเปล่าทำเลทอง ฉลอง (Chalong Prime Land Plot)",
@@ -289,8 +289,8 @@ export const properties: Property[] = [
       { name: "โรงพยาบาลฉลอง · 3.8 กม.", time: "8 นาที" },
       { name: "หาดกะตะ / หาดราไวย์ · 8–9 กม.", time: "15 นาที" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "rawai-villa-a",
     kind: "villa",
     title: "บ้านราไวย์ A (Modern Tropical Pool Villa)",
@@ -315,8 +315,8 @@ export const properties: Property[] = [
       { icon: "park", label: "สวนทรอปิคอล" },
       { icon: "garage_home", label: "ที่จอดรถในร่ม 2 คัน" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "rawai-villa-b",
     kind: "villa",
     title: "บ้านราไวย์ B (Contemporary Coastal Two-Story Pool Villa)",
@@ -341,8 +341,8 @@ export const properties: Property[] = [
       { icon: "park", label: "ศาลาพักผ่อนริมสระ" },
       { icon: "garage_home", label: "โรงจอดรถในร่ม 2 คัน" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "bangtao-villa-a",
     kind: "villa",
     title: "พูลวิลล่าบางเทา A (The Grand Oasis Pool Villa A)",
@@ -367,8 +367,8 @@ export const properties: Property[] = [
       { icon: "bathtub", label: "ห้องน้ำ En-suite ทุกห้อง" },
       { icon: "garage_home", label: "โรงจอดรถประตูอัตโนมัติ" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "bangtao-villa-b",
     kind: "villa",
     title: "พูลวิลล่าบางเทา B (The Horizon Pool Villa B)",
@@ -393,8 +393,8 @@ export const properties: Property[] = [
       { icon: "bed", label: "Master Bedroom วิวสระพาโนรามา" },
       { icon: "garage_home", label: "โรงจอดรถในร่ม 2 คัน" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "bangtao-villa-c",
     kind: "villa",
     title: "พูลวิลล่าบางเทา C (The Sanctuary Pool Villa C)",
@@ -419,8 +419,8 @@ export const properties: Property[] = [
       { icon: "solar_power", label: "จุดชาร์จ EV" },
       { icon: "garage_home", label: "โรงจอดรถกว้างขวาง 2 คัน" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "bangtao-villa-d",
     kind: "villa",
     title: "พูลวิลล่าบางเทา D (The Prestige Pool Villa D)",
@@ -445,8 +445,8 @@ export const properties: Property[] = [
       { icon: "bathtub", label: "สวนหินธรรมชาติในห้องน้ำหลัก" },
       { icon: "garage_home", label: "ที่จอดรถในร่มขนาดใหญ่" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "bangtao-villa-e",
     kind: "villa",
     title: "พูลวิลล่าบางเทา E (The Imperial Pool Villa E)",
@@ -471,8 +471,8 @@ export const properties: Property[] = [
       { icon: "bed", label: "5 ห้องนอนพร้อมระเบียงส่วนตัว" },
       { icon: "garage_home", label: "โรงจอดรถรองรับ SUV" },
     ],
-  }),
-  listing({
+  },
+  {
     slug: "kamala-villa",
     kind: "villa",
     title: "วิลล่ากมลา (Luxury Seaview Cliffside Pool Villa)",
@@ -497,8 +497,77 @@ export const properties: Property[] = [
       { icon: "kitchen", label: "ครัวยุโรปและโซนรับประทานอาหาร" },
       { icon: "park", label: "ศาลาและบาร์บีคิวริมสระ" },
     ],
-  }),
+  },
 ];
 
-export const getBySlug = (slug: string) => properties.find((p) => p.slug === slug);
+/** Static listings: photos, names and icons, used only as the base that the sheet overrides. */
+export const properties: Property[] = inputs.map(listing);
+
+/** One row of public.phuket_web_catalog.listings (written from the Google Sheet by n8n "05 | Published Properties to Web"). */
+export interface CatalogRow {
+  property_id: string;
+  deal_type: string;
+  price_thb: number | string;
+  bedrooms: number | string;
+  bathrooms: number | string;
+  area_sqm: number | string;
+  listing_url?: string;
+  summary_th?: string;
+  description_th?: string;
+  details_th?: string;
+  features_th?: string;
+  nearby_th?: string;
+}
+
+const lines = (s?: string) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+const pairs = (s?: string) => lines(s).map((l) => l.split("|").map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1]);
+
+/**
+ * The sheet is the source of truth: only listings it publishes are shown, with its price, deal, size and texts.
+ * Rows are matched to static listings by the slug in listing_url; rows without a static listing (no photos) are skipped.
+ */
+export function fromCatalog(rows: CatalogRow[]): Property[] {
+  const bySlug = new Map<string, CatalogRow[]>();
+  for (const r of rows) {
+    const slug = String(r.listing_url ?? "").split("/property/")[1]?.split(/[/?#]/)[0];
+    if (slug) bySlug.set(slug, [...(bySlug.get(slug) ?? []), r]);
+  }
+  return inputs.flatMap((base) => {
+    const found = bySlug.get(base.slug);
+    if (!found) return [];
+    const sale = found.find((r) => r.deal_type === "sale");
+    const rent = found.find((r) => r.deal_type === "rent");
+    const main = (rent ?? sale)!; // a plot offered both ways keeps the "rent, or buy at salePrice" layout
+    const land = base.kind === "land";
+    const beds = Number(main.bedrooms), baths = Number(main.bathrooms), sqm = Number(main.area_sqm);
+    const size = land ? sqm / 4 : sqm; // land is shown in sq.wah
+    const spec: Record<string, string> = { ห้องนอน: `${beds} ห้องนอน`, ห้องน้ำ: `${baths} ห้องน้ำ`, พื้นที่ใช้สอย: `${sqm} ตร.ม.` };
+    if (land) spec["ขนาดที่ดิน"] = `${size} ตร.ว.`;
+    const details = pairs(main.details_th);
+    const detailValue = new Map(details.map(([label, value]) => [label, value]));
+    const features = lines(main.features_th);
+    const nearby = pairs(main.nearby_th);
+    return [
+      listing({
+        ...base,
+        price: Number(main.price_thb),
+        salePrice: rent && sale ? Number(sale.price_thb) : undefined,
+        tx: rent ? "เช่า" : "ซื้อ",
+        beds,
+        baths,
+        size,
+        summary: main.summary_th?.trim() || base.summary,
+        description: main.description_th?.trim() || base.description,
+        specs: base.specs.map((s) => ({ ...s, value: spec[s.label] ?? s.value })),
+        rows: [
+          ...base.rows.map((r) => ({ ...r, value: detailValue.get(r.label) ?? r.value })),
+          ...details.filter(([label]) => !base.rows.some((r) => r.label === label)).map(([label, value]) => ({ label, value })),
+        ],
+        features: features.length ? features.map((label) => ({ icon: base.features.find((f) => f.label === label)?.icon ?? "check_circle", label })) : base.features,
+        nearby: nearby.length ? nearby.map(([name, time]) => ({ name, time })) : base.nearby,
+      }),
+    ];
+  });
+}
+
 export const categories: ("ทั้งหมด" | Category)[] = ["ทั้งหมด", "บ้าน", "คอนโดมิเนียม", "ที่ดิน"];

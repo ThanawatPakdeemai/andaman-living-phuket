@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "node --experimental-strip-types scripts/loan.check.ts"
+    "check": "node --experimental-strip-types scripts/loan.check.ts && node --experimental-strip-types scripts/catalog.check.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Icon } from "@/components/atoms/icon";
-import { properties } from "@/data/properties";
+import type { Property } from "@/data/properties";
 import { bookViewing, takenHours, type BookResult } from "@/app/book-viewing/actions";
 import { DatePicker, thaiDate } from "@/components/molecules/date-picker";
 import { HOURS, MAX_DAYS_AHEAD, pad } from "@/lib/viewing";
@@ -15,8 +15,8 @@ const labelText = "font-label text-label-md text-light-on-surface";
 
 const iso = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10); // Phuket date
 
-export function ViewingForm({ defaultProperty }: { defaultProperty?: string }) {
-  const [propertyId, setPropertyId] = useState(defaultProperty ?? properties[0].id);
+export function ViewingForm({ properties, defaultProperty }: { properties: Property[]; defaultProperty?: string }) {
+  const [propertyId, setPropertyId] = useState(properties.find((p) => p.id === defaultProperty)?.id ?? properties[0].id);
   const [date, setDate] = useState("");
   const [hour, setHour] = useState<number | null>(null);
   const [taken, setTaken] = useState<{ key: string; hours: number[] }>({ key: "", hours: [] });
