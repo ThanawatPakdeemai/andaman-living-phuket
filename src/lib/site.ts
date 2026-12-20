@@ -1,5 +1,5 @@
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://andamanliving.th"
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://andaman-living-phuket.vercel.app"
 ).replace(/\/$/, "");
 
 export const site = {
@@ -15,4 +15,4 @@ export const site = {
   lineUrl: "https://lin.ee/sewPlE4",
 };
 
-export const abs = (path: string) => `${SITE_URL}${path}`;
+export const abs = (path: string) => path.startsWith("https://") ? path : `${SITE_URL}${path}`;

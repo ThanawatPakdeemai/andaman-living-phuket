@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { PropertyImage } from "@/components/atoms/property-image";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/icon";
 import { propertyHref, type Property } from "@/data/properties";
@@ -25,7 +25,7 @@ export function PropertyCard({ p }: { p: Property }) {
         aria-label={`ดูรายละเอียด ${p.name}`}
         className="md:col-span-4 relative min-h-44 rounded-md overflow-hidden bg-light-surface-container-low cursor-pointer"
       >
-        <Image src={cover.src} alt={cover.alt} fill sizes="(min-width: 768px) 360px, 100vw" className="object-cover" />
+        <PropertyImage src={cover.src} alt={cover.alt} fill sizes="(min-width: 768px) 360px, 100vw" className="object-cover" />
       </button>
 
       <div className="md:col-span-8 flex flex-col justify-between gap-4">

@@ -97,6 +97,7 @@ interface Input {
   rows: Detail["rows"];
   features: Detail["features"];
   nearby?: Detail["nearby"];
+  photos?: Photo[];
 }
 
 function listing(i: Input): Property {
@@ -131,7 +132,7 @@ function listing(i: Input): Property {
       mortgageLabel: "ประมาณการผ่อนชำระ",
       agentNote: land ? "สอบถามรายละเอียดที่ดินหรือนัดชมพื้นที่จริง" : "นัดชมทรัพย์จริงหรือสอบถามรายละเอียดเพิ่มเติม",
       contactTitle: `สนใจสอบถามทรัพย์ ${i.name}`,
-      gallery: gallery(i.kind, i.slug, i.name),
+      gallery: i.photos ?? gallery(i.kind, i.slug, i.name),
     },
   };
 }
@@ -506,6 +507,11 @@ export const properties: Property[] = inputs.map(listing);
 /** One row of public.phuket_web_catalog.listings (written from the Google Sheet by n8n "05 | Published Properties to Web"). */
 export interface CatalogRow {
   property_id: string;
+  title_th?: string;
+  title_en?: string;
+  area?: string;
+  property_type?: string;
+  image_url?: string;
   deal_type: string;
   price_thb: number | string;
   bedrooms: number | string;
@@ -522,49 +528,87 @@ export interface CatalogRow {
 const lines = (s?: string) => String(s ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
 const pairs = (s?: string) => lines(s).map((l) => l.split("|").map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1]);
 
-/**
- * The sheet is the source of truth: only listings it publishes are shown, with its price, deal, size and texts.
- * Rows are matched to static listings by the slug in listing_url; rows without a static listing (no photos) are skipped.
- */
+const slugPattern = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const validHttps = (value?: string): URL | undefined => {
+  try {
+    const url = new URL(String(value ?? "").trim());
+    return url.protocol === "https:" && !url.username && !url.password ? url : undefined;
+  } catch { return undefined; }
+};
+
+/** Keep booking IDs stable for existing pages; missing URLs get an internal route based on property_id. */
+function catalogSlug(row: CatalogRow): string | undefined {
+  const link = validHttps(row.listing_url);
+  if (link) {
+    const slug = /^\/property\/([a-z0-9][a-z0-9_-]{0,39})\/?$/.exec(link.pathname)?.[1];
+    if (slug) return slug;
+  }
+  const id = String(row.property_id ?? "").trim().toLowerCase();
+  return slugPattern.test(id) ? id : undefined;
+}
+
+const kinds: Record<string, Kind> = { condo: "condo", land: "land", house: "villa", villa: "villa", pool_villa: "villa", townhouse: "villa" };
+const types: Record<string, string> = { condo: "คอนโดมิเนียม", land: "ที่ดิน", house: "บ้าน", villa: "วิลล่า", pool_villa: "พูลวิลล่า", townhouse: "ทาวน์เฮาส์" };
+const areaLabels: Record<string, string> = { "bang tao": "บางเทา", "cherng talay": "เชิงทะเล", "rawai": "ราไวย์", "nai harn": "ในหาน", "chalong": "ฉลอง", "patong": "ป่าตอง", "kamala": "กมลา", "kata": "กะตะ", "karon": "กะรน", "laguna": "ลากูน่า", "phuket town": "เมืองภูเก็ต", "saku": "สาคู" };
+
+/** Existing assets are reused by slug. New published rows get their own page from sheet data. */
 export function fromCatalog(rows: CatalogRow[]): Property[] {
   const bySlug = new Map<string, CatalogRow[]>();
   for (const r of rows) {
-    const slug = String(r.listing_url ?? "").split("/property/")[1]?.split(/[/?#]/)[0];
-    if (slug) bySlug.set(slug, [...(bySlug.get(slug) ?? []), r]);
+    const slug = catalogSlug(r);
+    const price = Number(r.price_thb), size = Number(r.area_sqm), beds = Number(r.bedrooms), baths = Number(r.bathrooms);
+    if (!slug || !["sale", "rent"].includes(r.deal_type) || !Number.isFinite(price) || price <= 0 ||
+        !Number.isFinite(size) || size <= 0 || !Number.isInteger(beds) || beds < 0 || !Number.isFinite(baths) || baths < 0) continue;
+    bySlug.set(slug, [...(bySlug.get(slug) ?? []), r]);
   }
-  return inputs.flatMap((base) => {
-    const found = bySlug.get(base.slug);
-    if (!found) return [];
-    const sale = found.find((r) => r.deal_type === "sale");
-    const rent = found.find((r) => r.deal_type === "rent");
-    const main = (rent ?? sale)!; // a plot offered both ways keeps the "rent, or buy at salePrice" layout
-    const land = base.kind === "land";
+  const staticInputs = new Map(inputs.map(base => [base.slug, base]));
+  const slugs = [...inputs.map(base => base.slug).filter(slug => bySlug.has(slug)), ...Array.from(bySlug.keys()).filter(slug => !staticInputs.has(slug))];
+  return slugs.flatMap(slug => {
+    const found = bySlug.get(slug)!;
+    // A slug may represent the same physical property offered for sale and rent; duplicate offers are ambiguous.
+    if (new Set(found.map(r => r.deal_type)).size !== found.length) return [];
+    const sale = found.find(r => r.deal_type === "sale");
+    const rent = found.find(r => r.deal_type === "rent");
+    const main = (rent ?? sale)!;
+    const original = staticInputs.get(slug);
+    const type = String(main.property_type ?? "").toLowerCase();
+    const kind = kinds[type] ?? original?.kind;
+    if (!kind) return [];
+    // Do not merge unrelated rows into one offer merely because their URLs collide.
+    if (found.length > 1 && found.some(r => r.property_type !== main.property_type || r.area !== main.area)) return [];
+    const land = kind === "land";
     const beds = Number(main.bedrooms), baths = Number(main.bathrooms), sqm = Number(main.area_sqm);
-    const size = land ? sqm / 4 : sqm; // land is shown in sq.wah
+    const size = land ? sqm / 4 : sqm;
+    const locationRaw = String(main.area ?? "").trim();
+    const location = areaLabels[locationRaw.toLowerCase()] ?? (locationRaw || original?.location || "ภูเก็ต");
+    const title = main.title_th?.trim() || original?.title || main.title_en?.trim() || main.property_id;
+    const name = main.title_en?.trim() || original?.name || title;
+    const typeShort = types[type] ?? original?.typeShort ?? "อสังหาริมทรัพย์";
     const spec: Record<string, string> = { ห้องนอน: `${beds} ห้องนอน`, ห้องน้ำ: `${baths} ห้องน้ำ`, พื้นที่ใช้สอย: `${sqm} ตร.ม.` };
     if (land) spec["ขนาดที่ดิน"] = `${size} ตร.ว.`;
     const details = pairs(main.details_th);
-    const detailValue = new Map(details.map(([label, value]) => [label, value]));
-    const features = lines(main.features_th);
-    const nearby = pairs(main.nearby_th);
+    const detailValue = new Map(details.map(([label,value])=>[label,value]));
+    const features=lines(main.features_th);
+    const nearby=pairs(main.nearby_th);
+    const remote=validHttps(main.image_url);
+    const fallback: Photo={src:"/images/logo.avif",alt:"ยังไม่มีภาพทรัพย์",thumbAlt:"ยังไม่มีภาพทรัพย์",width:1344,height:756};
+    const photos=original ? gallery(original.kind,slug,name) : [];
+    if (remote) photos.unshift({src:remote.href,alt:title,thumbAlt:"ภาพทรัพย์",width:1344,height:756});
+    const baseSpecs=original?.specs??(land?[{label:"ขนาดที่ดิน",value:spec["ขนาดที่ดิน"]}]:["ห้องนอน","ห้องน้ำ","พื้นที่ใช้สอย"].map(label=>({label,value:spec[label]})));
+    const baseRows=original?.rows??[{label:"ประเภทอสังหาฯ",value:typeShort}];
+    const baseFeatures=original?.features??[];
     return [
       listing({
-        ...base,
-        price: Number(main.price_thb),
-        salePrice: rent && sale ? Number(sale.price_thb) : undefined,
-        tx: rent ? "เช่า" : "ซื้อ",
-        beds,
-        baths,
-        size,
-        summary: main.summary_th?.trim() || base.summary,
-        description: main.description_th?.trim() || base.description,
-        specs: base.specs.map((s) => ({ ...s, value: spec[s.label] ?? s.value })),
-        rows: [
-          ...base.rows.map((r) => ({ ...r, value: detailValue.get(r.label) ?? r.value })),
-          ...details.filter(([label]) => !base.rows.some((r) => r.label === label)).map(([label, value]) => ({ label, value })),
-        ],
-        features: features.length ? features.map((label) => ({ icon: base.features.find((f) => f.label === label)?.icon ?? "check_circle", label })) : base.features,
-        nearby: nearby.length ? nearby.map(([name, time]) => ({ name, time })) : base.nearby,
+        slug,kind,title,name,location,address:locationRaw?`${location}, ภูเก็ต`:original?.address??"ภูเก็ต",
+        price:Number(main.price_thb),salePrice:rent&&sale?Number(sale.price_thb):undefined,tx:rent?"เช่า":"ซื้อ",beds,baths,size,
+        psmText: `${baht(Number(main.price_thb)/sqm)} / ตารางเมตร${rent?" / เดือน":""}`,
+        badge:original?.badge??typeShort,typeShort,summary:main.summary_th?.trim()||original?.summary||title,
+        description:main.description_th?.trim()||original?.description||main.summary_th?.trim()||"สอบถามรายละเอียดเพิ่มเติมจากทีมงาน",
+        specs:baseSpecs.map(s=>({...s,value:spec[s.label]??detailValue.get(s.label)??s.value})),
+        rows:[...baseRows.map(r=>({...r,value:detailValue.get(r.label)??r.value})),...details.filter(([label])=>!baseRows.some(r=>r.label===label)).map(([label,value])=>({label,value}))],
+        features:features.length?features.map(label=>({icon:baseFeatures.find(f=>f.label===label)?.icon??"check_circle",label})):baseFeatures,
+        nearby:nearby.length?nearby.map(([name,time])=>({name,time})):original?.nearby,
+        photos:photos.length?photos:[fallback],
       }),
     ];
   });

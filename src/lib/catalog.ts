@@ -7,8 +7,8 @@ export const CATALOG_REVALIDATE = 300;
 
 /**
  * Listings published in the Google Sheet (via public.phuket_web_catalog).
- * Throws instead of returning an empty list, so a failed or empty read keeps the last good page
- * (ISR keeps serving it) rather than showing a site with no listings.
+ * Throws on failed or missing data, preserving the last good page during ISR.
+ * A valid, explicitly empty catalog means every property is unpublished.
  */
 export async function getProperties(): Promise<Property[]> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/phuket_web_catalog?select=listings&singleton=eq.true`, {
@@ -17,8 +17,9 @@ export async function getProperties(): Promise<Property[]> {
   });
   if (!res.ok) throw new Error(`catalog read failed: ${res.status}`);
   const [row] = (await res.json()) as { listings: CatalogRow[] }[];
-  const list = fromCatalog(row?.listings ?? []);
-  if (!list.length) throw new Error("catalog has no publishable listings");
+  if (!Array.isArray(row?.listings)) throw new Error("catalog snapshot unavailable");
+  const list = fromCatalog(row.listings);
+  if (row.listings.length && !list.length) throw new Error("catalog contains no valid listings");
   return list;
 }
 
