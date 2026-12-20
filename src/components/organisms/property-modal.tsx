@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { PropertyImage } from "@/components/atoms/property-image";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/icon";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,7 +22,7 @@ export function PropertyModal({ properties }: { properties: Property[] }) {
             </DialogHeader>
 
             <div className="relative w-full h-52 rounded-md overflow-hidden bg-light-surface-container-low">
-              <Image src={p.detail.gallery[0].src} alt={p.detail.gallery[0].alt} fill sizes="(min-width: 640px) 560px, 100vw" className="object-cover" />
+              <PropertyImage src={p.detail.gallery[0].src} alt={p.detail.gallery[0].alt} fill sizes="(min-width: 640px) 560px, 100vw" className="object-cover" />
             </div>
 
             <div className="flex flex-wrap items-baseline justify-between gap-2">

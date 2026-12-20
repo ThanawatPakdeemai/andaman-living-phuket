@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { PropertyImage } from "@/components/atoms/property-image";
 import { useState } from "react";
 import { Icon } from "@/components/atoms/icon";
 import type { Photo } from "@/data/properties";
@@ -14,7 +14,7 @@ export function Gallery({ photos, label }: { photos: Photo[]; label: string }) {
   return (
     <section aria-label={label} className="flex flex-col gap-3">
       <div className="relative rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-        <Image
+        <PropertyImage
           key={photos[i].src}
           src={photos[i].src}
           alt={photos[i].alt}
@@ -50,7 +50,7 @@ export function Gallery({ photos, label }: { photos: Photo[]; label: string }) {
               n === i ? "border-light-primary" : "border-transparent opacity-80 hover:opacity-100",
             )}
           >
-            <Image src={p.src} alt={p.thumbAlt} width={320} height={192} sizes="(min-width: 768px) 300px, 33vw" className="w-full h-20 md:h-24 object-cover" />
+            <PropertyImage src={p.src} alt={p.thumbAlt} width={320} height={192} sizes="(min-width: 768px) 300px, 33vw" className="w-full h-20 md:h-24 object-cover" />
           </button>
         ))}
       </div>
