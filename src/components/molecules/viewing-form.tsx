@@ -15,7 +15,7 @@ const labelText = "font-label text-label-md text-light-on-surface";
 
 const iso = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10); // Phuket date
 
-export function ViewingForm({ properties, defaultProperty }: { properties: Property[]; defaultProperty?: string }) {
+export function ViewingForm({ properties, defaultProperty, compact }: { properties: Property[]; defaultProperty?: string; compact?: boolean }) {
   const [propertyId, setPropertyId] = useState(properties.find((p) => p.id === defaultProperty)?.id ?? properties[0].id);
   const [date, setDate] = useState("");
   const [hour, setHour] = useState<number | null>(null);
@@ -63,9 +63,10 @@ export function ViewingForm({ properties, defaultProperty }: { properties: Prope
       }}
       className="flex flex-col gap-4"
     >
-      <label className={label}>
+      {properties.length === 1 && <input type="hidden" name="propertyId" value={propertyId} />}
+      <label className={cn(label, properties.length === 1 && "hidden")}>
         <span className={labelText}>ทรัพย์ที่ต้องการชม</span>
-        <select name="propertyId" value={propertyId} onChange={(e) => change(setPropertyId)(e.target.value)} className={field}>
+        <select name="propertyId" value={propertyId} disabled={properties.length === 1} onChange={(e) => change(setPropertyId)(e.target.value)} className={field}>
           {properties.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
@@ -86,7 +87,7 @@ export function ViewingForm({ properties, defaultProperty }: { properties: Prope
         <p aria-live="polite" className="font-body text-body-sm text-light-on-surface-variant">
           {!date ? "เลือกวันที่ก่อน แล้วระบบจะแสดงเวลาที่ว่าง" : loading ? "กำลังตรวจสอบเวลาว่าง..." : free ? `${thaiDate(date)} · ว่าง ${free} ช่วง` : `${thaiDate(date)} · เต็มแล้ว ลองเลือกวันอื่น`}
         </p>
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        <div className={cn("grid grid-cols-3 gap-2", !compact && "sm:grid-cols-5")}>
           {HOURS.map((h) => (
             <button
               key={h}
@@ -107,7 +108,7 @@ export function ViewingForm({ properties, defaultProperty }: { properties: Prope
         </div>
       </fieldset>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={cn("grid grid-cols-1 gap-4", !compact && "sm:grid-cols-2")}>
         <label className={label}>
           <span className={labelText}>ชื่อ-นามสกุล</span>
           <input name="name" required maxLength={100} autoComplete="name" className={field} />
