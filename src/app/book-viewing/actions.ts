@@ -44,12 +44,22 @@ export async function bookViewing(form: FormData): Promise<BookResult> {
   if (status !== "ok") return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
 
   // A one-use capability lets the mail workflow claim the committed booking, without accepting recipient or message overrides.
-  if (!BOOKING_EMAIL_WEBHOOK_URL || typeof delivery !== "string") return { ok: true, emailed: false };
+  if (!BOOKING_EMAIL_WEBHOOK_URL || typeof delivery !== "string") {
+    console.error(`[book-viewing] email skipped: webhookUrl=${!!BOOKING_EMAIL_WEBHOOK_URL} deliveryType=${typeof delivery}`);
+    return { ok: true, emailed: false };
+  }
   const mail = await fetch(BOOKING_EMAIL_WEBHOOK_URL, {
     method: "POST", cache: "no-store", redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ delivery }),
     signal: AbortSignal.timeout(30_000),
-  }).then(async (response) => response.ok && (await response.json()).emailed === true).catch(() => false);
+  }).then(async (response) => {
+    const body = response.ok ? await response.json() : null;
+    if (body?.emailed !== true) console.error(`[book-viewing] confirmation email not sent: status=${response.status} emailed=${body?.emailed}`);
+    return body?.emailed === true;
+  }).catch((err) => {
+    console.error(`[book-viewing] email webhook failed: ${err instanceof Error ? err.message : err}`);
+    return false;
+  });
   return { ok: true, emailed: mail };
 }
