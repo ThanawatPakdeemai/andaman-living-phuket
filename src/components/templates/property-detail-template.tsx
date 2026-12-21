@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ContactForm } from "@/components/molecules/contact-form";
+import { ViewingForm } from "@/components/molecules/viewing-form";
 import { LineQr } from "@/components/atoms/line-qr";
 import { Icon } from "@/components/atoms/icon";
 import { JsonLd } from "@/components/atoms/json-ld";
@@ -189,13 +189,7 @@ export function PropertyDetailTemplate({ property: p }: { property: Property }) 
                 </div>
               </div>
 
-              <ContactForm
-                variant="compact"
-                defaultTitle={d.contactTitle}
-                titlePlaceholder="หัวข้อที่ต้องการติดต่อ"
-                descPlaceholder={"ระบุวันที่สะดวกเข้าชม..."}
-                success="ส่งข้อมูลเรียบร้อยแล้ว เอเจนต์จะติดต่อกลับโดยเร็ว"
-              />
+              <ViewingForm properties={[p]} compact />
             </div>
           </aside>
         </div>
