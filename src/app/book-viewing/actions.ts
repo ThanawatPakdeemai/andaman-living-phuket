@@ -1,11 +1,10 @@
 "use server";
 
 import { getProperties } from "@/lib/catalog";
-import { site } from "@/lib/site";
-import { HOURS, MAX_DAYS_AHEAD, slotISO, pad } from "@/lib/viewing";
+import { HOURS, MAX_DAYS_AHEAD, slotISO } from "@/lib/viewing";
 
-const { SUPABASE_URL, SUPABASE_ANON_KEY, RESEND_API_KEY, RESEND_TEMPLATE_ID, MAIL_FROM } = process.env;
-// The anon key is not a secret: the table is locked by RLS and only these two Postgres functions are callable.
+const { SUPABASE_URL, SUPABASE_ANON_KEY, BOOKING_EMAIL_WEBHOOK_URL } = process.env;
+// The anon key is not a secret: the table is locked by RLS and only the booking-related RPC functions are callable.
 const rpc = (fn: string, args: object) =>
   fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
@@ -38,24 +37,19 @@ export async function bookViewing(form: FormData): Promise<BookResult> {
     return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
   if (new Date(slotISO(date, hour)).getTime() < Date.now()) return { ok: false, error: "ช่วงเวลานี้ผ่านไปแล้ว" };
 
-  const res = await rpc("book_viewing", { p_property: propertyId, p_starts: slotISO(date, hour), p_name: name, p_email: email, p_phone: phone });
+  const res = await rpc("book_viewing_with_email", { p_property: propertyId, p_starts: slotISO(date, hour), p_name: name, p_email: email, p_phone: phone });
   if (!res.ok) return { ok: false, error: "ระบบขัดข้อง กรุณาลองใหม่หรือติดต่อทางไลน์" };
-  const status = await res.json();
+  const { status, delivery } = await res.json();
   if (status === "taken") return { ok: false, error: "ช่วงเวลานี้ถูกจองแล้ว กรุณาเลือกเวลาอื่น" };
   if (status !== "ok") return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
 
-  // Booking is saved; a failed email must not undo it, so report it instead of throwing.
-  // Template variables use {{{ }}} (unescaped), so user text is escaped here.
-  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const mail = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: MAIL_FROM,
-      to: email,
-      subject: `ยืนยันนัดชม ${property.name} วันที่ ${date} เวลา ${pad(hour)} น.`,
-      template: { id: RESEND_TEMPLATE_ID, variables: { NAME: esc(name), PROPERTY: esc(property.title), ADDRESS: esc(property.address), DATE: date, TIME: pad(hour), PHONE: site.phone, LINE_ID: site.lineId } },
-    }),
-  }).catch(() => null);
-  return { ok: true, emailed: !!mail?.ok };
+  // A one-use capability lets the mail workflow claim the committed booking, without accepting recipient or message overrides.
+  if (!BOOKING_EMAIL_WEBHOOK_URL || typeof delivery !== "string") return { ok: true, emailed: false };
+  const mail = await fetch(BOOKING_EMAIL_WEBHOOK_URL, {
+    method: "POST", cache: "no-store", redirect: "error",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ delivery }),
+    signal: AbortSignal.timeout(30_000),
+  }).then(async (response) => response.ok && (await response.json()).emailed === true).catch(() => false);
+  return { ok: true, emailed: mail };
 }
