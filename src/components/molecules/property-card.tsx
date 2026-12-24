@@ -28,7 +28,7 @@ export function PropertyCard({ p }: { p: Property }) {
         <PropertyImage src={cover.src} alt={cover.alt} fill sizes="(min-width: 768px) 360px, 100vw" className="object-cover" />
       </button>
 
-      <div className="md:col-span-8 flex flex-col justify-between gap-4">
+      <div className="md:col-span-8 min-w-0 flex flex-col justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
             <div className="flex flex-col gap-0.5">
@@ -39,7 +39,7 @@ export function PropertyCard({ p }: { p: Property }) {
               </h3>
               <p className="font-body text-body-md text-light-on-surface-variant">{p.address}</p>
             </div>
-            <div className="sm:text-right shrink-0">
+            <div className="sm:text-right min-w-0 sm:max-w-1/2">
               <p className="font-headline text-headline-md text-light-primary tabular-nums">{p.priceText}</p>
               <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">{p.psmText}</p>
             </div>
