@@ -66,7 +66,7 @@ const orgLd = {
   name: site.name,
   url: SITE_URL,
   image: abs("/images/og.jpg"),
-  telephone: "+66-76-248-900",
+  telephone: site.phoneHref.replace("tel:", ""),
   email: site.email,
   areaServed: "Phuket, Thailand",
   openingHours: "Mo-Su 09:00-20:00",

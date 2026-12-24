@@ -4,6 +4,7 @@ import { PropertyImage } from "@/components/atoms/property-image";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/icon";
 import { propertyHref, type Property } from "@/data/properties";
+import { site } from "@/lib/site";
 import { useListingStore } from "@/stores/listing-store";
 
 const sep = <span className="text-light-outline-variant">|</span>;
@@ -80,7 +81,7 @@ export function PropertyCard({ p }: { p: Property }) {
             <button type="button" aria-label="แชร์โครงการ" className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary cursor-pointer">
               <Icon name="send" size={18} />
             </button>
-            <a href="tel:+6676248900" aria-label="โทรติดต่อเอเจนต์" className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary">
+            <a href={site.phoneHref} aria-label="โทรติดต่อเอเจนต์" className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary">
               <Icon name="call" size={18} />
             </a>
             <Link href={`/book-viewing?property=${p.id}`} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-light-primary text-light-primary hover:bg-light-surface-container-low font-label text-label-lg transition-colors">
