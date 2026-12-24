@@ -5,6 +5,7 @@ import { Icon } from "@/components/atoms/icon";
 import type { Property } from "@/data/properties";
 import { bookViewing, takenHours, type BookResult } from "@/app/book-viewing/actions";
 import { DatePicker, thaiDate } from "@/components/molecules/date-picker";
+import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 import { HOURS, MAX_DAYS_AHEAD, pad } from "@/lib/viewing";
 import { cn } from "@/lib/utils";
 
@@ -115,7 +116,16 @@ export function ViewingForm({ properties, defaultProperty, compact }: { properti
         </label>
         <label className={label}>
           <span className={labelText}>เบอร์โทร</span>
-          <input name="phone" type="tel" required minLength={8} maxLength={30} autoComplete="tel" className={field} />
+          <input
+            name="phone"
+            type="tel"
+            required
+            maxLength={30}
+            autoComplete="tel"
+            placeholder="081-234-5678"
+            onChange={(e) => e.target.setCustomValidity(!e.target.value || normalizePhone(e.target.value) ? "" : PHONE_ERROR)}
+            className={field}
+          />
         </label>
       </div>
       <label className={label}>
