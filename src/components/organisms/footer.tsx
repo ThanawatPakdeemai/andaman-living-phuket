@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { Icon } from "@/components/atoms/icon";
+import { fill } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { site } from "@/lib/site";
 
-const links = [
-  { href: "/home", label: "บ้าน" },
-  { href: "/condominium", label: "คอนโดมิเนียม" },
-  { href: "/land", label: "ที่ดิน" },
-  { href: "/loan-calculator", label: "คำนวณสินเชื่อ" },
-  { href: "/contact-us", label: "ติดต่อเรา" },
-];
-
 /** "rich" = gradient footer of index.html; "simple" = slim footer of the other pages. */
-export function Footer({ variant = "simple" }: { variant?: "simple" | "rich" }) {
+export async function Footer({ variant = "simple" }: { variant?: "simple" | "rich" }) {
+  const { t, href } = await getI18n();
+  const links = [
+    { href: href("/home"), label: t.category["บ้าน"] },
+    { href: href("/condominium"), label: t.category["คอนโดมิเนียม"] },
+    { href: href("/land"), label: t.category["ที่ดิน"] },
+    { href: href("/loan-calculator"), label: t.nav.loan },
+    { href: href("/contact-us"), label: t.nav.contact },
+  ];
   if (variant === "simple")
     return (
       <footer className="bg-light-surface-container-low border-t border-light-outline-variant py-8">
@@ -21,7 +23,7 @@ export function Footer({ variant = "simple" }: { variant?: "simple" | "rich" }) 
             <span className="font-title text-title-md text-light-on-surface">Andaman Living Phuket</span>
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant text-center md:text-right">
-            © 2026 Andaman Living Phuket · ค้นหา ซื้อขาย บ้าน คอนโดมิเนียม ที่ดิน ภูเก็ต
+            {t.footer.simple}
           </p>
         </div>
       </footer>
@@ -38,9 +40,9 @@ export function Footer({ variant = "simple" }: { variant?: "simple" | "rich" }) 
               </div>
               <span className="font-title text-title-lg text-light-on-primary">Andaman Living Phuket</span>
             </div>
-            <p className="font-body text-body-md text-light-on-primary-container">“ค้นหา ซื้อขาย เช่า อสังหาฯ ภูเก็ต ครบจบในที่เดียว”</p>
+            <p className="font-body text-body-md text-light-on-primary-container">{t.footer.quote}</p>
           </div>
-          <nav aria-label="เมนูลัดส่วนท้าย" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <nav aria-label={t.footer.links} className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {links.map((l) => (
               <Link key={l.href} href={l.href} className="font-label text-label-md text-light-on-primary hover:underline">
                 {l.label}
@@ -49,9 +51,9 @@ export function Footer({ variant = "simple" }: { variant?: "simple" | "rich" }) 
           </nav>
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="font-body text-body-sm text-light-on-primary-container">© 2026 Andaman Living Phuket · ใช้ชีวิตท่ามกลางสีมรกตและเกลียวคลื่นแห่งภูเก็ต</p>
+          <p className="font-body text-body-sm text-light-on-primary-container">{t.footer.rich}</p>
           <span className="font-label text-label-sm text-light-on-primary">
-            LINE: {site.lineId} · โทร {site.phone}
+            {fill(t.footer.contact, { line: site.lineId, phone: site.phone })}
           </span>
         </div>
       </div>

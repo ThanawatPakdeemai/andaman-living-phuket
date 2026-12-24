@@ -4,9 +4,11 @@ import { PropertyImage } from "@/components/atoms/property-image";
 import { useState } from "react";
 import { Icon } from "@/components/atoms/icon";
 import type { Photo } from "@/data/properties";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
 export function Gallery({ photos, label }: { photos: Photo[]; label: string }) {
+  const { t } = useI18n();
   const [i, setI] = useState(0);
   const step = (d: number) => setI((i + d + photos.length) % photos.length);
   const nav = "w-10 h-10 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:border-light-primary flex items-center justify-center shadow-sm cursor-pointer";
@@ -25,13 +27,13 @@ export function Gallery({ photos, label }: { photos: Photo[]; label: string }) {
           className="w-full h-64 sm:h-80 md:h-[460px] object-cover"
         />
         <div className="absolute bottom-4 right-4 flex items-center gap-2">
-          <button type="button" onClick={() => step(-1)} aria-label="ภาพก่อนหน้า" className={nav}>
+          <button type="button" onClick={() => step(-1)} aria-label={t.property.previousPhoto} className={nav}>
             <Icon name="chevron_left" size={20} />
           </button>
           <span aria-live="polite" className="px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md tabular-nums shadow-sm">
             {i + 1} / {photos.length}
           </span>
-          <button type="button" onClick={() => step(1)} aria-label="ภาพถัดไป" className={nav}>
+          <button type="button" onClick={() => step(1)} aria-label={t.property.nextPhoto} className={nav}>
             <Icon name="chevron_right" size={20} />
           </button>
         </div>
