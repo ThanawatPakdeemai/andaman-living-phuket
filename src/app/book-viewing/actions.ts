@@ -1,6 +1,7 @@
 "use server";
 
 import { getProperties } from "@/lib/catalog";
+import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 import { HOURS, MAX_DAYS_AHEAD, slotISO } from "@/lib/viewing";
 
 const { SUPABASE_URL, SUPABASE_ANON_KEY, BOOKING_EMAIL_WEBHOOK_URL } = process.env;
@@ -30,11 +31,13 @@ export type BookResult = { ok: true; emailed: boolean } | { ok: false; error: st
 
 export async function bookViewing(form: FormData): Promise<BookResult> {
   const v = (k: string) => String(form.get(k) ?? "").trim();
-  const [propertyId, date, name, email, phone] = ["propertyId", "date", "name", "email", "phone"].map(v);
+  const [propertyId, date, name, email] = ["propertyId", "date", "name", "email"].map(v);
+  const phone = normalizePhone(v("phone"));
   const hour = Number(v("hour"));
   const property = (await getProperties()).find((p) => p.id === propertyId);
-  if (!property || !validDate(date) || !HOURS.includes(hour) || !name || !/^\S+@\S+\.\S+$/.test(email) || phone.length < 8 || name.length > 100 || email.length > 200 || phone.length > 30)
+  if (!property || !validDate(date) || !HOURS.includes(hour) || !name || !/^\S+@\S+\.\S+$/.test(email) || name.length > 100 || email.length > 200)
     return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
+  if (!phone) return { ok: false, error: PHONE_ERROR };
   if (new Date(slotISO(date, hour)).getTime() < Date.now()) return { ok: false, error: "ช่วงเวลานี้ผ่านไปแล้ว" };
 
   const res = await rpc("book_viewing_with_email", { p_property: propertyId, p_starts: slotISO(date, hour), p_name: name, p_email: email, p_phone: phone });
