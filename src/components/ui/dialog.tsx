@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Icon } from "@/components/atoms/icon"
+import { useI18n } from "@/i18n/use-i18n"
 
 const Dialog = DialogPrimitive.Root
 const DialogClose = DialogPrimitive.Close
@@ -29,11 +30,12 @@ function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.
 }
 
 function DialogHeader({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
   return (
     <div className="flex items-start justify-between gap-4 border-b border-light-outline-variant pb-3">
       <div>{children}</div>
       <DialogPrimitive.Close
-        aria-label="ปิดหน้าต่าง"
+        aria-label={t.list.closeDialog}
         className="shrink-0 w-9 h-9 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
       >
         <Icon name="close" size={20} />

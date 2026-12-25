@@ -3,15 +3,14 @@
 import { useRef, useState } from "react";
 import { Icon } from "@/components/atoms/icon";
 import { useListingStore } from "@/stores/listing-store";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
-import { submitContact } from "@/app/contact-us/contact-action";
+import { submitContact } from "@/app/[lang]/contact-us/contact-action";
 import { site } from "@/lib/site";
 
 const field =
   "w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary";
-
-const topics = ["สอบถามโครงการ / นัดชม", "ฝากขาย / ปล่อยเช่า", "ปรึกษาสินเชื่อบ้าน", "แจ้งปัญหาการใช้งาน"];
 
 interface Props {
   /** "home" = Email/Title/Description, "support" = adds topic select, "compact" = sidebar on detail page */
@@ -23,6 +22,7 @@ interface Props {
 }
 
 export function ContactForm({ variant, defaultTitle = "", titlePlaceholder, descPlaceholder, success }: Props) {
+  const t = useI18n().t.contactForm;
   const compact = variant === "compact";
   const prefill = useListingStore((s) => s.contactTitle);
   const [title, setTitle] = useState(defaultTitle);
@@ -55,13 +55,13 @@ export function ContactForm({ variant, defaultTitle = "", titlePlaceholder, desc
         try {
           const result = await submitContact(data);
           if (result.ok) {
-            setNotice(success + " • เลขคำขอ " + result.id);
+            setNotice(`${success} • ${t.requestId} ${result.id}`);
             form.reset();
             setTitle(defaultTitle);
             retry.current = { payload: "", id: "" };
-          } else setNotice(result.error);
+          } else setNotice(t.errors[result.error]);
         } catch {
-          setNotice("ยังยืนยันการรับคำขอไม่ได้ กรุณาลองส่งอีกครั้ง หรือติดต่อทาง LINE");
+          setNotice(t.errors.failed);
         } finally {
           active.current = false;
           setPending(false);
@@ -71,15 +71,16 @@ export function ContactForm({ variant, defaultTitle = "", titlePlaceholder, desc
     >
       <div className={cn(variant === "support" && "grid grid-cols-1 sm:grid-cols-2 gap-4")}>
         <label className={cn("flex flex-col", compact ? "gap-1" : "gap-1.5")}>
-          <span className="font-label text-label-md text-light-on-surface">Email</span>
+          <span className="font-label text-label-md text-light-on-surface">{t.email}</span>
           <input name="email" maxLength={254} type="email" required autoComplete="email" placeholder="name@example.com" className={input} />
         </label>
         {variant === "support" && (
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-light-on-surface">ประเภทการติดต่อ</span>
+            <span className="font-label text-label-md text-light-on-surface">{t.topic}</span>
             <select name="topic" className={field}>
-              {topics.map((t) => (
-                <option key={t}>{t}</option>
+              {/* the value stays Thai: it is what the staff read in the sheet and LINE */}
+              {Object.entries(t.topics).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
               ))}
             </select>
           </label>
@@ -87,16 +88,16 @@ export function ContactForm({ variant, defaultTitle = "", titlePlaceholder, desc
       </div>
 
       <label className={cn("flex flex-col", compact ? "gap-1" : "gap-1.5")}>
-        <span className="font-label text-label-md text-light-on-surface">Title</span>
+        <span className="font-label text-label-md text-light-on-surface">{t.title}</span>
         <input name="title" maxLength={120} type="text" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={titlePlaceholder} className={input} />
       </label>
 
       <label className={cn("flex flex-col", compact ? "gap-1" : "gap-1.5")}>
-        <span className="font-label text-label-md text-light-on-surface">Description</span>
+        <span className="font-label text-label-md text-light-on-surface">{t.description}</span>
         <textarea name="description" maxLength={1500} rows={compact ? 3 : variant === "support" ? 5 : 4} required placeholder={descPlaceholder} className={input} />
       </label>
 
-      <p className="text-sm">คำขอและอีเมลของคุณจะส่งให้ทีมดูแลผ่าน Google Sheets และ LINE หรือ <a href={site.lineUrl} className="underline">ติดต่อผ่าน LINE โดยตรง</a></p>
+      <p className="text-sm">{t.privacy} <a href={site.lineUrl} className="underline">{t.privacyLink}</a></p>
       <div className={cn("flex items-center justify-between gap-4", compact ? "flex-col items-stretch" : "pt-1 flex-wrap")}>
         <span role="status" hidden={!notice} className="font-body text-body-sm text-light-primary">
           {notice}
@@ -109,7 +110,7 @@ export function ContactForm({ variant, defaultTitle = "", titlePlaceholder, desc
           )}
         >
           <Icon name="send" size={18} />
-          <span className="font-label text-label-lg">{pending ? "กำลังส่ง…" : "ส่งคำขอ"}</span>
+          <span className="font-label text-label-lg">{pending ? t.sending : t.submit}</span>
         </button>
       </div>
     </form>

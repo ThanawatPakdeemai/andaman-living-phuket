@@ -4,10 +4,13 @@ import { PropertyCard } from "@/components/molecules/property-card";
 import { Icon } from "@/components/atoms/icon";
 import { categories, type Category, type Property } from "@/data/properties";
 import { useListingStore } from "@/stores/listing-store";
+import { plural } from "@/i18n";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
 /** `fixed` = a category page: that category only, no category chips. */
 export function PropertyList({ properties, fixed }: { properties: Property[]; fixed?: Category }) {
+  const { t } = useI18n();
   const { applied, setCategory, reset } = useListingStore();
   const kw = applied.keyword.trim().toLowerCase();
   const max = applied.maxPrice === "all" ? Infinity : Number(applied.maxPrice);
@@ -23,7 +26,7 @@ export function PropertyList({ properties, fixed }: { properties: Property[]; fi
   return (
     <>
       {!fixed && (
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ตัวกรองประเภทอสังหาริมทรัพย์">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.list.filter}>
         {categories.map((c) => (
           <button
             key={c}
@@ -37,26 +40,26 @@ export function PropertyList({ properties, fixed }: { properties: Property[]; fi
                 : "bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container",
             )}
           >
-            {c}
+            {t.category[c]}
           </button>
         ))}
       </div>
       )}
 
-      <div className="flex items-center justify-between border-b border-light-outline-variant pb-3 -mt-2">
+      <div className="flex items-center justify-between gap-4 border-b border-light-outline-variant pb-3 -mt-2">
         <span aria-live="polite" className="font-label text-label-md text-light-on-surface-variant tabular-nums">
-          แสดง {list.length} โครงการ
+          {plural(list.length, t.list.showing)}
         </span>
-        <span className="font-body text-body-sm text-light-on-surface-variant">คลิกที่โครงการเพื่อดูรายละเอียดเพิ่มเติม</span>
+        <span className="text-right font-body text-body-sm text-light-on-surface-variant">{t.list.hint}</span>
       </div>
 
       <div className="flex flex-col gap-4">
         {list.length === 0 ? (
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-10 text-center flex flex-col items-center gap-3">
             <Icon name="search_off" size={40} className="text-light-on-surface-variant" />
-            <p className="font-title text-title-md text-light-on-surface">ไม่พบโครงการที่ตรงกับเงื่อนไข</p>
+            <p className="font-title text-title-md text-light-on-surface">{t.list.empty}</p>
             <button type="button" onClick={reset} className="px-5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer">
-              แสดงทั้งหมด
+              {t.list.showAll}
             </button>
           </div>
         ) : (

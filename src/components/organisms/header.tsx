@@ -4,52 +4,58 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/atoms/icon";
+import { LanguageSwitch } from "@/components/molecules/language-switch";
 import type { CategoryFilter } from "@/stores/listing-store";
+import { basePath } from "@/i18n";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 
 type Cat = Exclude<CategoryFilter, "ทั้งหมด">;
-const cats: { label: Cat; href: string }[] = [
-  { label: "บ้าน", href: "/home" },
-  { label: "คอนโดมิเนียม", href: "/condominium" },
-  { label: "ที่ดิน", href: "/land" },
+const cats: { id: Cat; path: string }[] = [
+  { id: "บ้าน", path: "/home" },
+  { id: "คอนโดมิเนียม", path: "/condominium" },
+  { id: "ที่ดิน", path: "/land" },
 ];
 const base =
-  "px-4 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change";
+  "px-2 xl:px-4 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change";
 const idle = "text-light-on-surface hover:bg-light-surface-container-low";
 
 export function Header() {
-  const pathname = usePathname();
+  const { t, href } = useI18n();
+  const pathname = basePath(usePathname());
   const [open, setOpen] = useState(false);
 
-  const isLoan = pathname === "/loan-calculator";
-  const isContact = pathname === "/contact-us";
+  const isAt = (path: string) => pathname === path;
+  const isLoan = isAt("/loan-calculator");
+  const isContact = isAt("/contact-us");
+  const isBook = isAt("/book-viewing");
 
-  const loanHref = "/loan-calculator";
-  const contactHref = "/contact-us";
-  const bookHref = "/book-viewing";
+  const loanHref = href("/loan-calculator");
+  const contactHref = href("/contact-us");
+  const bookHref = href("/book-viewing");
   const catItem = (
-    c: { label: Cat; href: string },
+    c: { id: Cat; path: string },
     cls: (active: boolean) => string,
   ) => {
-    const active = pathname === c.href;
+    const active = isAt(c.path);
     return (
       <Link
-        key={c.label}
-        href={c.href}
+        key={c.id}
+        href={href(c.path)}
         aria-current={active ? "page" : undefined}
         onClick={() => setOpen(false)}
         className={cls(active)}
       >
-        {c.label}
+        {t.category[c.id]}
       </Link>
     );
   };
 
   return (
     <header className="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-20 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3 shrink-0">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-20 flex items-center justify-between gap-2 md:gap-4">
+        <Link href={href("/")} className="flex items-center gap-2 sm:gap-3 shrink-0">
           <div className="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
             {/* <Icon name="waves" size={22} /> */}
             <Image
@@ -70,8 +76,8 @@ export function Header() {
         </Link>
 
         <nav
-          aria-label="เมนูหลัก"
-          className="hidden lg:flex items-center gap-1"
+          aria-label={t.nav.main}
+          className="hidden lg:flex items-center xl:gap-1"
         >
           {cats.map((c) =>
             catItem(c, (active) =>
@@ -94,19 +100,19 @@ export function Header() {
                 : cn(idle, "hover:text-light-secondary"),
             )}
           >
-            คำนวณสินเชื่อ
+            {t.nav.loan}
           </Link>
           <Link
             href={bookHref}
-            aria-current={pathname === bookHref ? "page" : undefined}
+            aria-current={isBook ? "page" : undefined}
             className={cn(
               base,
-              pathname === bookHref
+              isBook
                 ? "bg-light-surface-container-low text-light-primary"
                 : cn(idle, "hover:text-light-primary"),
             )}
           >
-            นัดชมบ้าน
+            {t.nav.book}
           </Link>
           <Link
             href={contactHref}
@@ -118,21 +124,22 @@ export function Header() {
                 : cn(idle, "hover:text-light-primary"),
             )}
           >
-            ติดต่อเรา
+            {t.nav.contact}
           </Link>
         </nav>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitch />
           <Link
             href={contactHref}
             className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
           >
             <Icon name="add_home" size={18} />
-            <span className="font-label text-label-lg">ฝากขาย / เช่า</span>
+            <span className="lg:max-xl:sr-only font-label text-label-lg">{t.nav.list}</span>
           </Link>
           <button
             type="button"
-            aria-label="เปิดเมนูนำทาง"
+            aria-label={t.nav.open}
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((v) => !v)}
@@ -148,7 +155,7 @@ export function Header() {
         hidden={!open}
         className="lg:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-4 py-3"
       >
-        <nav aria-label="เมนูมือถือ" className="flex flex-col gap-1">
+        <nav aria-label={t.nav.mobile} className="flex flex-col gap-1">
           {cats.map((c) =>
             catItem(c, (active) =>
               cn(
@@ -169,19 +176,19 @@ export function Header() {
                 : "text-light-on-surface hover:bg-light-surface-container-low",
             )}
           >
-            คำนวณสินเชื่อ
+            {t.nav.loan}
           </Link>
           <Link
             href={bookHref}
             onClick={() => setOpen(false)}
             className={cn(
               "px-3 py-2.5 rounded font-label text-label-lg",
-              pathname === bookHref
+              isBook
                 ? "text-light-primary bg-light-surface-container-low"
                 : "text-light-on-surface hover:bg-light-surface-container-low",
             )}
           >
-            นัดชมบ้าน
+            {t.nav.book}
           </Link>
           <Link
             href={contactHref}
@@ -193,7 +200,7 @@ export function Header() {
                 : "text-light-on-surface hover:bg-light-surface-container-low",
             )}
           >
-            ติดต่อเรา
+            {t.nav.contact}
           </Link>
         </nav>
       </div>
