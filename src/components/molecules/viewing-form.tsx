@@ -3,9 +3,11 @@
 import { useEffect, useState, useTransition } from "react";
 import { Icon } from "@/components/atoms/icon";
 import type { Property } from "@/data/properties";
-import { bookViewing, takenHours, type BookResult } from "@/app/book-viewing/actions";
-import { DatePicker, thaiDate } from "@/components/molecules/date-picker";
-import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
+import { bookViewing, takenHours, type BookResult } from "@/app/[lang]/book-viewing/actions";
+import { DatePicker, longDate } from "@/components/molecules/date-picker";
+import { fill, plural } from "@/i18n";
+import { useI18n } from "@/i18n/use-i18n";
+import { normalizePhone } from "@/lib/phone";
 import { HOURS, MAX_DAYS_AHEAD, pad } from "@/lib/viewing";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +19,7 @@ const labelText = "font-label text-label-md text-light-on-surface";
 const iso = (d: Date) => new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10); // Phuket date
 
 export function ViewingForm({ properties, defaultProperty, compact }: { properties: Property[]; defaultProperty?: string; compact?: boolean }) {
+  const { lang, t: { booking: t } } = useI18n();
   const [propertyId, setPropertyId] = useState(properties.find((p) => p.id === defaultProperty)?.id ?? properties[0].id);
   const [date, setDate] = useState("");
   const [hour, setHour] = useState<number | null>(null);
@@ -47,7 +50,7 @@ export function ViewingForm({ properties, defaultProperty, compact }: { properti
   if (result?.ok)
     return (
       <p role="status" className="font-body text-body-lg text-light-primary">
-        จองสำเร็จแล้ว {result.emailed ? "เราส่งอีเมลยืนยันให้คุณแล้ว" : "แต่ส่งอีเมลยืนยันไม่สำเร็จ กรุณาจดวันเวลานัดไว้ หรือติดต่อทีมงานทางไลน์"}
+        {t.success} {result.emailed ? t.emailed : t.notEmailed}
       </p>
     );
 
@@ -66,7 +69,7 @@ export function ViewingForm({ properties, defaultProperty, compact }: { properti
     >
       {properties.length === 1 && <input type="hidden" name="propertyId" value={propertyId} />}
       <label className={cn(label, properties.length === 1 && "hidden")}>
-        <span className={labelText}>ทรัพย์ที่ต้องการชม</span>
+        <span className={labelText}>{t.property}</span>
         <select name="propertyId" value={propertyId} disabled={properties.length === 1} onChange={(e) => change(setPropertyId)(e.target.value)} className={field}>
           {properties.map((p) => (
             <option key={p.id} value={p.id}>
@@ -77,16 +80,16 @@ export function ViewingForm({ properties, defaultProperty, compact }: { properti
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className={labelText}>วันที่ <span className="font-normal text-light-on-surface-variant">(จองล่วงหน้าได้ไม่เกิน 30 วัน)</span></span>
+        <span className={labelText}>{t.date} <span className="font-normal text-light-on-surface-variant">{t.dateLimit}</span></span>
         <input type="hidden" name="date" value={date} />
         <DatePicker value={date} onChange={change(setDate)} min={min} max={max} />
       </div>
 
       <fieldset className="flex flex-col gap-1.5" disabled={!date}>
-        <legend className={labelText}>เวลา (เวลาภูเก็ต)</legend>
+        <legend className={labelText}>{t.time}</legend>
         <input type="hidden" name="hour" value={hour ?? ""} />
         <p aria-live="polite" className="font-body text-body-sm text-light-on-surface-variant">
-          {!date ? "เลือกวันที่ก่อน แล้วระบบจะแสดงเวลาที่ว่าง" : loading ? "กำลังตรวจสอบเวลาว่าง..." : free ? `${thaiDate(date)} · ว่าง ${free} ช่วง` : `${thaiDate(date)} · เต็มแล้ว ลองเลือกวันอื่น`}
+          {!date ? t.dateFirst : loading ? t.checking : `${longDate(date, lang)} · ${free ? plural(free, t.free) : t.full}`}
         </p>
         <div className={cn("grid grid-cols-3 gap-2", !compact && "sm:grid-cols-5")}>
           {HOURS.map((h) => (
@@ -111,31 +114,31 @@ export function ViewingForm({ properties, defaultProperty, compact }: { properti
 
       <div className={cn("grid grid-cols-1 gap-4", !compact && "sm:grid-cols-2")}>
         <label className={label}>
-          <span className={labelText}>ชื่อ-นามสกุล</span>
+          <span className={labelText}>{t.name}</span>
           <input name="name" required maxLength={100} autoComplete="name" className={field} />
         </label>
         <label className={label}>
-          <span className={labelText}>เบอร์โทร</span>
+          <span className={labelText}>{t.phone}</span>
           <input
             name="phone"
             type="tel"
             required
             maxLength={30}
             autoComplete="tel"
-            placeholder="081-234-5678"
-            onChange={(e) => e.target.setCustomValidity(!e.target.value || normalizePhone(e.target.value) ? "" : PHONE_ERROR)}
+            placeholder={t.phonePlaceholder}
+            onChange={(e) => e.target.setCustomValidity(!e.target.value || normalizePhone(e.target.value) ? "" : t.errors.phone)}
             className={field}
           />
         </label>
       </div>
       <label className={label}>
-        <span className={labelText}>Email (สำหรับรับอีเมลยืนยัน)</span>
+        <span className={labelText}>{t.email}</span>
         <input name="email" type="email" required maxLength={200} autoComplete="email" placeholder="name@example.com" className={field} />
       </label>
 
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <span role="alert" hidden={result?.ok !== false} className="font-body text-body-sm text-light-error">
-          {result?.ok === false && result.error}
+          {result?.ok === false && t.errors[result.error]}
         </span>
         <button
           type="submit"
@@ -143,7 +146,7 @@ export function ViewingForm({ properties, defaultProperty, compact }: { properti
           className="ml-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
         >
           <Icon name="check_circle" size={18} />
-          <span className="font-label text-label-lg">{pending ? "กำลังจอง..." : hour === null ? "เลือกวันและเวลา" : `ยืนยันนัด ${pad(hour)} น.`}</span>
+          <span className="font-label text-label-lg">{pending ? t.submitting : hour === null ? t.pickDateTime : fill(t.confirm, { time: pad(hour) })}</span>
         </button>
       </div>
     </form>

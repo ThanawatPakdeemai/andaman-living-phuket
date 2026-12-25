@@ -1,7 +1,8 @@
 "use server";
 
 import { getProperties } from "@/lib/catalog";
-import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
+import type { Dict } from "@/i18n";
+import { normalizePhone } from "@/lib/phone";
 import { HOURS, MAX_DAYS_AHEAD, slotISO } from "@/lib/viewing";
 
 const { SUPABASE_URL, SUPABASE_ANON_KEY, BOOKING_EMAIL_WEBHOOK_URL } = process.env;
@@ -27,7 +28,7 @@ export async function takenHours(propertyId: string, date: string): Promise<numb
   return res.ok ? res.json() : [];
 }
 
-export type BookResult = { ok: true; emailed: boolean } | { ok: false; error: string };
+export type BookResult = { ok: true; emailed: boolean } | { ok: false; error: keyof Dict["booking"]["errors"] };
 
 export async function bookViewing(form: FormData): Promise<BookResult> {
   const v = (k: string) => String(form.get(k) ?? "").trim();
@@ -36,15 +37,15 @@ export async function bookViewing(form: FormData): Promise<BookResult> {
   const hour = Number(v("hour"));
   const property = (await getProperties()).find((p) => p.id === propertyId);
   if (!property || !validDate(date) || !HOURS.includes(hour) || !name || !/^\S+@\S+\.\S+$/.test(email) || name.length > 100 || email.length > 200)
-    return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
-  if (!phone) return { ok: false, error: PHONE_ERROR };
-  if (new Date(slotISO(date, hour)).getTime() < Date.now()) return { ok: false, error: "ช่วงเวลานี้ผ่านไปแล้ว" };
+    return { ok: false, error: "invalid" };
+  if (!phone) return { ok: false, error: "phone" };
+  if (new Date(slotISO(date, hour)).getTime() < Date.now()) return { ok: false, error: "past" };
 
   const res = await rpc("book_viewing_with_email", { p_property: propertyId, p_starts: slotISO(date, hour), p_name: name, p_email: email, p_phone: phone });
-  if (!res.ok) return { ok: false, error: "ระบบขัดข้อง กรุณาลองใหม่หรือติดต่อทางไลน์" };
+  if (!res.ok) return { ok: false, error: "failed" };
   const { status, delivery } = await res.json();
-  if (status === "taken") return { ok: false, error: "ช่วงเวลานี้ถูกจองแล้ว กรุณาเลือกเวลาอื่น" };
-  if (status !== "ok") return { ok: false, error: "ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง" };
+  if (status === "taken") return { ok: false, error: "taken" };
+  if (status !== "ok") return { ok: false, error: "invalid" };
 
   // A one-use capability lets the mail workflow claim the committed booking, without accepting recipient or message overrides.
   if (!BOOKING_EMAIL_WEBHOOK_URL || typeof delivery !== "string") {

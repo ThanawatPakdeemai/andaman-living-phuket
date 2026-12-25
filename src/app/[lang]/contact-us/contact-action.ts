@@ -9,7 +9,7 @@ export async function submitContact(data: FormData) {
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(request_id) ||
       !/^\S+@\S+\.\S+$/.test(email) || email.length > 254 ||
       !field("title") || subject.length > 180 || !body || body.length > 1500) {
-    return { ok: false as const, error: "กรุณาตรวจสอบอีเมล หัวข้อ และรายละเอียด" };
+    return { ok: false as const, error: "invalid" as const };
   }
   const key = process.env.PHUKET_WEB_CONTACT_KEY;
   if (key) {
@@ -19,7 +19,7 @@ export async function submitContact(data: FormData) {
       body: JSON.stringify({ request_id, email, subject, body }),
     }).catch(() => null);
     if (response?.ok && (await response.json()).id === request_id) return { ok: true as const, id: request_id };
-    if (response?.status === 429) return { ok: false as const, error: "ส่งคำขอหลายครั้งแล้ว กรุณาติดต่อทาง LINE หรือลองอีกครั้งภายหลัง" };
+    if (response?.status === 429) return { ok: false as const, error: "tooMany" as const };
   }
-  return { ok: false as const, error: "ยังยืนยันการรับคำขอไม่ได้ กรุณาลองอีกครั้งหรือติดต่อทาง LINE" };
+  return { ok: false as const, error: "failed" as const };
 }

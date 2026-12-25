@@ -4,12 +4,15 @@ import { PropertyImage } from "@/components/atoms/property-image";
 import Link from "next/link";
 import { Icon } from "@/components/atoms/icon";
 import { propertyHref, type Property } from "@/data/properties";
+import { fill, plural } from "@/i18n";
+import { useI18n } from "@/i18n/use-i18n";
 import { site } from "@/lib/site";
 import { useListingStore } from "@/stores/listing-store";
 
 const sep = <span className="text-light-outline-variant">|</span>;
 
 export function PropertyCard({ p }: { p: Property }) {
+  const { t, href } = useI18n();
   const openModal = useListingStore((s) => s.openModal);
   // Real link for crawlers / middle-click; plain click opens the preview modal like the mockup.
   const open = (e: React.MouseEvent) => {
@@ -23,7 +26,7 @@ export function PropertyCard({ p }: { p: Property }) {
       <button
         type="button"
         onClick={() => openModal(p.id)}
-        aria-label={`ดูรายละเอียด ${p.name}`}
+        aria-label={fill(t.list.open, { name: p.name })}
         className="md:col-span-4 relative min-h-44 rounded-md overflow-hidden bg-light-surface-container-low cursor-pointer"
       >
         <PropertyImage src={cover.src} alt={cover.alt} fill sizes="(min-width: 768px) 360px, 100vw" className="object-cover" />
@@ -34,7 +37,7 @@ export function PropertyCard({ p }: { p: Property }) {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
             <div className="flex flex-col gap-0.5">
               <h3 className="font-title text-title-lg text-light-on-surface">
-                <Link href={propertyHref(p)} onClick={open} className="hover:text-light-primary transition-colors">
+                <Link href={href(propertyHref(p))} onClick={open} className="hover:text-light-primary transition-colors">
                   {p.title}
                 </Link>
               </h3>
@@ -50,13 +53,13 @@ export function PropertyCard({ p }: { p: Property }) {
             {p.beds > 0 && (
               <>
                 <span className="inline-flex items-center gap-1">
-                  <Icon name="bed" size={18} className="text-light-on-surface-variant" /> <span className="tabular-nums">{p.beds}</span>
-                  <span className="sr-only">ห้องนอน</span>
+                  <Icon name="bed" size={18} className="text-light-on-surface-variant" /> <span aria-hidden="true" className="tabular-nums">{p.beds}</span>
+                  <span className="sr-only">{plural(p.beds, t.unit.bedroom)}</span>
                 </span>
                 {sep}
                 <span className="inline-flex items-center gap-1">
-                  <Icon name="bathtub" size={18} className="text-light-on-surface-variant" /> <span className="tabular-nums">{p.baths}</span>
-                  <span className="sr-only">ห้องน้ำ</span>
+                  <Icon name="bathtub" size={18} className="text-light-on-surface-variant" /> <span aria-hidden="true" className="tabular-nums">{p.baths}</span>
+                  <span className="sr-only">{plural(p.baths, t.unit.bathroom)}</span>
                 </span>
                 {sep}
               </>
@@ -72,21 +75,21 @@ export function PropertyCard({ p }: { p: Property }) {
 
         <footer className="pt-3 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="font-label text-label-lg text-light-on-surface">ติดต่อเอเจนต์</span>
+            <span className="font-label text-label-lg text-light-on-surface">{t.list.contactAgent}</span>
             <button type="button" onClick={() => openModal(p.id)} className="text-light-primary hover:underline font-label text-label-md cursor-pointer">
-              ดูรายละเอียดโครงการ →
+              {t.list.details}
             </button>
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" aria-label="แชร์โครงการ" className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary cursor-pointer">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-label={t.list.share} className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary cursor-pointer">
               <Icon name="send" size={18} />
             </button>
-            <a href={site.phoneHref} aria-label="โทรติดต่อเอเจนต์" className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary">
+            <a href={site.phoneHref} aria-label={t.list.call} className="w-10 h-10 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary">
               <Icon name="call" size={18} />
             </a>
-            <Link href={`/book-viewing?property=${p.id}`} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-light-primary text-light-primary hover:bg-light-surface-container-low font-label text-label-lg transition-colors">
+            <Link href={href(`/book-viewing?property=${p.id}`)} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full border border-light-primary text-light-primary hover:bg-light-surface-container-low font-label text-label-lg transition-colors">
               <Icon name="calendar_month" size={18} />
-              <span>นัดชม</span>
+              <span>{t.list.book}</span>
             </Link>
             <a href="#contact-us" className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-line-brand text-on-line-brand hover:opacity-90 font-label text-label-lg transition-opacity">
               <Icon name="chat" size={18} />

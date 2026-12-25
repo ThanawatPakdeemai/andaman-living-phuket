@@ -41,6 +41,14 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 | `/loan-calculator` | loan-calculator.html |
 | `/contact-us` | contactUs.html (`/contactUs` redirects here) |
 
+Thai is the default and has no prefix; the same routes in English are under `/en` (`/en/home`, …).
+
+## Languages (`src/i18n`)
+
+- `th.json` / `en.json`: every text on the site. Both files need the same keys.
+- `listings.en.json`: English for listing texts, keyed by the exact Thai text in the sheet. A Thai text that is new or edited needs a new entry here; until then its description falls back to a sentence built from the listing's numbers, and other details stay in Thai.
+- `bun run check` fails when a key, a placeholder or a translation of a built-in listing is missing.
+
 ## Components (atomic design)
 
-`src/components/` — `atoms` (icon, line-qr, json-ld) + `ui` (shadcn primitives) → `molecules` (property-card, contact-form, gallery, …) → `organisms` (header, footer, hero, property-list, loan-calculator, …) → `templates` (main-template, property-detail-template) → pages in `src/app`.
+`src/components/` — `atoms` (icon, line-qr, json-ld) + `ui` (shadcn primitives) → `molecules` (property-card, contact-form, gallery, …) → `organisms` (header, footer, hero, property-list, loan-calculator, …) → `templates` (main-template, property-detail-template) → pages in `src/app/[lang]`.
